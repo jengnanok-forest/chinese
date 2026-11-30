@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>國語字詞大挑戰 - iPad 互動式闖關</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Noto Serif TC', 'Noto Sans TC', serif;
+            background-color: #F6EFE2;
+            background-image: radial-gradient(#E5D7C1 1px, transparent 1px);
+            background-size: 20px 20px;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .ui-sans {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        /* iPad 觸控拖曳元素 */
+        .draggable-tile {
+            touch-action: none;
+            cursor: grab;
+            transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease;
+        }
+        .draggable-tile:active {
+            cursor: grabbing;
+        }
+
+        /* 浮動跟隨手指的字卡分身 */
+        #drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%) scale(1.12) rotate(3deg);
+            box-shadow: 0 14px 24px -4px rgba(0, 0, 0, 0.28), 0 6px 12px -4px rgba(0, 0, 0, 0.15);
+            transition: none;
+        }
+
+        /* 作答格高亮與動畫 */
+        .drop-slot {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        #slots-container.drag-over,
+        .drop-slot.drag-over {
+            transform: scale(1.03);
+            border-color: #F59E0B !important;
+            background-color: #FEF3C7 !important;
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.3);
+        }
+
+        /* 答對綠色彈跳發光 */
+        @keyframes successBounce {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.13); }
+            70% { transform: scale(0.96); }
+            100% { transform: scale(1); }
+        }
+        .slot-correct {
+            animation: successBounce 0.48s ease-out;
+            border-color: #10B981 !important;
+            background-color: #D1FAE5 !important;
+            color: #065F46 !important;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+        }
+
+        /* 答錯紅色左右搖晃 */
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .slot-wrong {
+            animation: errorShake 0.4s ease-in-out;
+            border-color: #EF4444 !important;
+            background-color: #FEE2E2 !important;
+            color: #991B1B !important;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+        }
+
+        /* 慶祝彩帶畫布 */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* 本關全數找出時「下一關」醒目閃動提醒 */
+        @keyframes nextBtnFlash {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.8), 0 4px 10px rgba(234, 88, 12, 0.45);
+                filter: brightness(1);
+            }
+            50% {
+                transform: scale(1.1);
+                box-shadow: 0 0 0 8px rgba(245, 158, 11, 0), 0 0 22px rgba(251, 191, 36, 0.95);
+                filter: brightness(1.18);
+            }
+        }
+        .next-level-flash {
+            animation: nextBtnFlash 0.95s ease-in-out infinite;
+        }
+
+        /* 自訂細捲軸 */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6C7B2;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] md:h-[100dvh] flex flex-col text-stone-800 overflow-x-hidden md:overflow-hidden">
+
+    <!-- 慶祝彩帶畫布 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 頂部精簡狀態與控制列 -->
+    <header class="bg-[#2C5E4F] text-white shadow-md border-b-2 border-[#8B5A2B] px-3 py-1.5 sticky top-0 z-40 shrink-0">
+        <div class="max-w-[980px] mx-auto flex flex-wrap items-center justify-between gap-1.5">
+            <!-- 標題與關卡資訊 -->
+            <div class="flex items-center gap-2">
+                <div class="bg-amber-400 text-stone-900 w-8 h-8 rounded-xl flex items-center justify-center font-black text-base shadow-inner border border-amber-200">
+                    詞
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-black tracking-wider text-amber-100 leading-tight">國語字詞大挑戰</h1>
+                    <p class="ui-sans text-[11px] text-emerald-100 hidden sm:block">拖拉左側國字至右側空格，拼出任何合法語詞！</p>
+                </div>
+            </div>
+
+            <!-- 數據徽章與操作按鈕 -->
+            <div class="flex items-center gap-1.5 ui-sans">
+                <div class="bg-[#1F4439] border border-emerald-400/40 px-2 py-1 rounded-lg flex items-center gap-1">
+                    <span class="text-emerald-200 text-[11px] font-bold">關卡</span>
+                    <span id="level-display" class="text-amber-300 font-black text-sm">1</span>
+                </div>
+
+                <div class="bg-[#1F4439] border border-emerald-400/40 px-2 py-1 rounded-lg flex items-center gap-1">
+                    <span class="text-emerald-200 text-[11px] font-bold">積分</span>
+                    <span id="score-display" class="text-amber-300 font-black text-sm">0</span>
+                </div>
+
+                <!-- 注音開關 -->
+                <button id="toggle-zhuyin-btn" onclick="toggleZhuyin()" class="bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white px-2 py-1.5 rounded-lg text-[11px] font-bold border border-emerald-400/50 transition flex items-center gap-1 shadow">
+                    <span>ㄅㄆㄇ</span>
+                    <span id="zhuyin-status" class="bg-amber-400 text-stone-900 px-1 rounded text-[10px] font-black">開</span>
+                </button>
+
+                <!-- 音效開關 -->
+                <button id="toggle-sound-btn" onclick="toggleSound()" class="bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white px-2 py-1.5 rounded-lg text-xs font-bold border border-emerald-400/50 transition shadow" title="切換音效">
+                    <span id="sound-icon">🔊</span>
+                </button>
+
+                <!-- 提示可合詞 -->
+                <button onclick="openHintModal()" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 px-2.5 py-1.5 rounded-lg text-[11px] font-black border-b-2 border-amber-700 transition flex items-center gap-1 shadow">
+                    <span>💡 提示</span>
+                </button>
+
+                <!-- 補充詞庫 -->
+                <button onclick="openCustomWordModal()" class="bg-teal-600 hover:bg-teal-500 active:scale-95 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-black border-b-2 border-teal-800 transition flex items-center gap-1 shadow">
+                    <span>➕ 詞庫</span>
+                </button>
+
+                <!-- 換題按鈕 -->
+                <button onclick="generateNewLevel(false)" class="bg-orange-500 hover:bg-orange-400 active:scale-95 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-black border-b-2 border-orange-700 transition flex items-center gap-1 shadow">
+                    <span>🔄 換題</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主互動遊戲區（單一視窗最大寬度 980px，適配 iPad 橫向/直向免捲動） -->
+    <main class="flex-1 max-w-[980px] w-full mx-auto p-2.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch overflow-y-auto min-h-0">
+
+        <!-- 左側區域：10 個國字待選區 (佔 5 欄) -->
+        <section class="md:col-span-5 bg-[#FFFDF9] rounded-2xl border-2 border-[#D2A679] shadow-md p-3 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-1.5 pb-1.5 border-b border-amber-100">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <h2 class="text-sm sm:text-base font-black text-stone-800">待選國字（10字）</h2>
+                    </div>
+                    <span id="pattern-badge" class="ui-sans text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-300 truncate max-w-[155px]">
+                        題型載入中
+                    </span>
+                </div>
+
+                <p class="ui-sans text-[11px] text-stone-500 mb-2 leading-snug">
+                    👆 <b>任意 2～4 字能組成合法語詞皆通過！</b>可拖拉或點擊填入。
+                </p>
+
+                <!-- 10 個國字網格（手機/直向 5欄×2列，iPad 橫向/桌面 2欄×5列） -->
+                <div id="source-tiles-grid" class="grid grid-cols-5 md:grid-cols-2 gap-2">
+                    <!-- 由 JS 動態生成 10 張國字卡 -->
+                </div>
+            </div>
+
+            <!-- 底部操作說明與狀態 -->
+            <div class="mt-2 pt-1.5 border-t border-amber-100 flex items-center justify-between ui-sans text-[11px] text-stone-500">
+                <span id="dict-count-label" class="text-emerald-700 font-bold">收錄詞彙：載入中</span>
+                <button onclick="clearCurrentSlots()" class="text-orange-600 hover:text-orange-800 font-bold underline px-1">
+                    清除重排
+                </button>
+            </div>
+        </section>
+
+        <!-- 右側區域：上方作答區 + 下方造句學習卡 (佔 7 欄) -->
+        <section class="md:col-span-7 flex flex-col gap-2.5 justify-between">
+
+            <!-- 1. 語詞合成作答台 -->
+            <div class="bg-[#FFFDF9] rounded-2xl border-2 border-[#8B5A2B] shadow-md p-3 relative overflow-hidden">
+                <!-- 本關任務進度列 -->
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-stone-100">
+                    <div class="min-w-0 flex-1">
+                        <span class="ui-sans text-[10px] font-bold uppercase tracking-wider text-orange-600 block">全字庫智慧判定模式</span>
+                        <h2 id="mission-desc" class="text-sm sm:text-base font-black text-stone-800 truncate">
+                            找出左側國字能組成的任何合法語詞！
+                        </h2>
+                    </div>
+                    <div class="ui-sans flex items-center gap-1.5 shrink-0">
+                        <div class="bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl text-xs font-bold text-emerald-800">
+                            已合出 <span id="progress-count" class="text-sm font-black text-emerald-700">0 組</span>
+                        </div>
+                        <button id="next-level-top-btn" onclick="proceedToNextLevel()" disabled class="bg-orange-500 disabled:bg-stone-200 disabled:text-stone-400 hover:bg-orange-400 active:scale-95 text-white px-3 py-1 rounded-xl text-xs sm:text-sm font-black shadow transition flex items-center gap-1">
+                            <span>下一關</span>
+                            <span>➡️</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 作答格子放置區（不預設格子數，拖入幾字動態呈現幾格） -->
+                <div class="mb-2">
+                    <div class="ui-sans text-[11px] font-bold text-stone-500 mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                        <span>拖拉或點擊左側國字放入此區（自由拼出 2～4 字合法語詞）</span>
+                        <span id="available-lengths-hint" class="text-amber-900 bg-amber-100 border-2 border-amber-400 px-3 py-0.5 rounded-xl font-black text-sm sm:text-base shadow-sm"></span>
+                    </div>
+                    <div id="slots-container" class="flex items-center justify-center gap-2.5 min-h-[76px] bg-amber-50/70 rounded-xl p-2 border-2 border-dashed border-amber-300 transition-all">
+                        <!-- 由 JS 依實際放入字卡數量動態呈現，不預設格子數 -->
+                    </div>
+                </div>
+
+                <!-- 醒目狀態回饋橫幅 -->
+                <div id="feedback-banner" class="min-h-[40px] rounded-xl px-3 py-1.5 flex items-center justify-center text-center transition-all duration-300 bg-stone-100 border border-stone-200 text-stone-600 ui-sans font-bold text-xs sm:text-sm">
+                    💡 準備好了！請把能組成語詞的字拖進空格裡。
+                </div>
+
+                <!-- 快速收錄未收錄語詞提示列（僅在 4 字判定不通過時按需顯示） -->
+                <div id="quick-add-row" class="hidden mt-1.5 flex justify-center ui-sans">
+                    <button id="quick-add-word-btn" onclick="quickAddLastFailedWord()" class="px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-900 font-bold text-xs transition">
+                        ➕ 這是正確語詞！收錄到詞庫
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. 自動產出例句與已解鎖語詞展示區 -->
+            <div class="bg-[#FFFDF9] rounded-2xl border-2 border-[#2C5E4F] shadow-md p-3 flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5 pb-1.5 border-b border-emerald-100">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-base">📖</span>
+                            <h3 class="text-sm sm:text-base font-black text-[#2C5E4F]">語詞造句學習卡</h3>
+                        </div>
+                        <button id="speak-btn" onclick="speakLatestSentence()" disabled class="ui-sans bg-emerald-600 disabled:bg-stone-300 hover:bg-emerald-500 active:scale-95 text-white px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition shadow">
+                            <span>🔊 朗讀語詞與例句</span>
+                        </button>
+                    </div>
+
+                    <!-- 最新合詞例句顯示框 -->
+                    <div id="sentence-box" class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5 min-h-[72px] flex flex-col justify-center">
+                        <p class="ui-sans text-stone-400 text-center text-xs sm:text-sm">
+                            成功拼出任何合法語詞時，系統會自動在此產出完整例句！
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 本關已成功合出的語詞紀錄區 -->
+                <div id="solved-list-wrapper" class="mt-2 hidden">
+                    <div class="ui-sans text-[11px] font-bold text-stone-500 mb-1">本關已合出語詞（點擊重聽）：</div>
+                    <div id="solved-chips" class="flex flex-wrap gap-1.5 max-h-[48px] overflow-y-auto">
+                        <!-- 動態加入已解鎖語詞標籤 -->
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 提示與全場可合詞檢視視窗 -->
+    <div id="hint-modal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FFFDF9] rounded-2xl border-4 border-amber-500 max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-black text-stone-800 flex items-center gap-1.5">
+                    <span>💡</span> 本關可合語詞提示與解答
+                </h3>
+                <button onclick="closeModal('hint-modal')" class="w-7 h-7 rounded-full bg-stone-200 hover:bg-stone-300 font-bold text-stone-700 text-sm">✕</button>
+            </div>
+            <p class="ui-sans text-xs text-stone-500 mb-3">
+                目前場上 10 個國字可組成的語詞如下。若找不到答案，可點擊下方按鈕直接呈現完整解答：
+            </p>
+            <div id="hint-word-list" class="ui-sans flex flex-wrap gap-2 max-h-52 overflow-y-auto p-2.5 bg-amber-50/70 rounded-xl border border-amber-200 mb-3">
+                <!-- 動態填入提示列表 -->
+            </div>
+            <div class="ui-sans flex gap-2">
+                <button id="reveal-answers-btn" onclick="revealAllHintAnswers()" class="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-black text-sm shadow border-b-2 border-orange-700 transition">
+                    👀 呈現完整解答
+                </button>
+                <button onclick="closeModal('hint-modal')" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-sm shadow border-b-2 border-amber-700 transition">
+                    繼續挑戰
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂補充詞庫視窗 -->
+    <div id="custom-word-modal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#FFFDF9] rounded-2xl border-4 border-teal-600 max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-black text-stone-800 flex items-center gap-1.5">
+                    <span>➕</span> 補充自訂國語詞庫
+                </h3>
+                <button onclick="closeModal('custom-word-modal')" class="w-7 h-7 rounded-full bg-stone-200 hover:bg-stone-300 font-bold text-stone-700 text-sm">✕</button>
+            </div>
+            <p class="ui-sans text-xs text-stone-500 mb-3">
+                新增後將永久保存在此裝置中，往後闖關只要拼出該詞即自動判定通過！
+            </p>
+            <div class="ui-sans space-y-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">語詞（2～4 個國字）</label>
+                    <input id="custom-word-input" type="text" maxlength="4" placeholder="例如：鳳梨、日月潭、風調雨順" class="w-full px-3 py-2 rounded-xl border-2 border-stone-300 focus:border-teal-600 outline-none font-bold text-base">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">例句（選填，留白將由系統自動造句）</label>
+                    <textarea id="custom-sentence-input" rows="2" placeholder="輸入包含該語詞的例句..." class="w-full px-3 py-2 rounded-xl border-2 border-stone-300 focus:border-teal-600 outline-none text-xs"></textarea>
+                </div>
+                <div id="custom-word-msg" class="text-xs font-bold min-h-[18px]"></div>
+                <div class="flex gap-2 pt-1">
+                    <button onclick="closeModal('custom-word-modal')" class="flex-1 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-sm">取消</button>
+                    <button onclick="saveCustomWord()" class="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black text-sm shadow">儲存詞彙</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 拖曳跟隨手指的浮動字卡分身 -->
+    <div id="drag-ghost" class="hidden w-16 h-16 rounded-xl bg-amber-300 border-2 border-amber-600 flex flex-col items-center justify-center text-stone-900 shadow-2xl">
+        <span id="ghost-zhuyin" class="ui-sans text-[10px] font-bold text-amber-900 leading-none mb-0.5"></span>
+        <span id="ghost-char" class="text-2xl font-black leading-none"></span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 台灣國小高頻國語詞庫與單字注音對照表
+        // ==========================================
+        const CHAR_ZHUYIN_MAP = {
+            // 補齊先前缺漏的注音
+            "箏":"ㄓㄥ","傘":"ㄙㄢˇ","校":"ㄒㄧㄠˋ","業":"ㄧㄝˋ","午":"ㄨˇ","餐":"ㄘㄢ","蔬":"ㄕㄨ","糖":"ㄊㄤˊ",
+            "玩":"ㄨㄢˊ","具":"ㄐㄩˋ","汽":"ㄑㄧˋ","時":"ㄕˊ","間":"ㄐㄧㄢ","眼":"ㄧㄢˇ",
+            "幼":"ㄧㄡˋ","卵":"ㄌㄨㄢˇ","昆":"ㄎㄨㄣ","蝌":"ㄎㄜ","蚪":"ㄉㄡˇ","蛻":"ㄊㄨㄟˋ","變":"ㄅㄧㄢˋ",
+            "孝":"ㄒㄧㄠˋ","容":"ㄖㄨㄥˊ","尊":"ㄗㄨㄣ","恩":"ㄣ","慈":"ㄘˊ","懷":"ㄏㄨㄞˊ","照":"ㄓㄠˋ","珍":"ㄓㄣ","虛":"ㄒㄩ","謙":"ㄑㄧㄢ","讓":"ㄖㄤˋ","負":"ㄈㄨˋ","責":"ㄗㄜˊ","貼":"ㄊㄧㄝ","重":"ㄓㄨㄥˋ","關":"ㄍㄨㄢ","顧":"ㄍㄨˋ","體":"ㄊㄧˇ",
+            "便":"ㄅㄧㄢˋ","利":"ㄌㄧˋ","信":"ㄒㄧㄣˋ","勤":"ㄑㄧㄣˊ","區":"ㄑㄩ","向":"ㄒㄧㄤˋ","奇":"ㄑㄧˊ","奮":"ㄈㄣˋ",
+            "好":"ㄏㄠˇ","巧":"ㄑㄧㄠˇ","建":"ㄐㄧㄢˋ","慣":"ㄍㄨㄢˋ","毛":"ㄇㄠˊ","淇":"ㄑㄧˊ","淋":"ㄌㄧㄣˊ","湯":"ㄊㄤ",
+            "瓜":"ㄍㄨㄚ","站":"ㄓㄢˋ","築":"ㄓㄨˋ","羽":"ㄩˇ","葵":"ㄎㄨㄟˊ","蘋":"ㄆㄧㄥˊ","西":"ㄒㄧ","豆":"ㄉㄡˋ",
+            "貨":"ㄏㄨㄛˋ","遊":"ㄧㄡˊ","遞":"ㄉㄧˋ","雜":"ㄗㄚˊ",
+            "快":"ㄎㄨㄞˋ","樂":"ㄌㄜˋ","學":"ㄒㄩㄝˊ","習":"ㄒㄧˊ","朋":"ㄆㄥˊ","友":"ㄧㄡˇ","陽":"ㄧㄤˊ","光":"ㄍㄨㄤ",
+            "春":"ㄔㄨㄣ","天":"ㄊㄧㄢ","花":"ㄏㄨㄚ","朵":"ㄉㄨㄛˇ","森":"ㄙㄣ","林":"ㄌㄧㄣˊ","海":"ㄏㄞˇ","洋":"ㄧㄤˊ",
+            "星":"ㄒㄧㄥ","空":"ㄎㄨㄥ","彩":"ㄘㄞˇ","虹":"ㄏㄨㄥˊ","微":"ㄨㄟˊ","風":"ㄈㄥ","細":"ㄒㄧˋ","雨":"ㄩˇ",
+            "書":"ㄕㄨ","本":"ㄅㄣˇ","鉛":"ㄑㄧㄢ","筆":"ㄅㄧˇ","教":"ㄐㄧㄠˋ","室":"ㄕˋ","操":"ㄘㄠ","場":"ㄔㄤˇ",
+            "老":"ㄌㄠˇ","師":"ㄕ","同":"ㄊㄨㄥˊ","努":"ㄋㄨˇ","力":"ㄌㄧˋ","認":"ㄖㄣˋ","真":"ㄓㄣ","聰":"ㄘㄨㄥ",
+            "明":"ㄇㄧㄥˊ","勇":"ㄩㄥˇ","敢":"ㄍㄢˇ","誠":"ㄔㄥˊ","實":"ㄕˊ","禮":"ㄌㄧˇ","貌":"ㄇㄠˋ","幫":"ㄅㄤ",
+            "助":"ㄓㄨˋ","分":"ㄈㄣ","享":"ㄒㄧㄤˇ","感":"ㄍㄢˇ","謝":"ㄒㄧㄝˋ","幸":"ㄒㄧㄥˋ","福":"ㄈㄨˊ","溫":"ㄨㄣ",
+            "暖":"ㄋㄨㄢˇ","家":"ㄐㄧㄚ","庭":"ㄊㄧㄥˊ","父":"ㄈㄨˋ","母":"ㄇㄨˇ","兄":"ㄒㄩㄥ","弟":"ㄉㄧˋ","姊":"ㄐㄧㄝˇ",
+            "妹":"ㄇㄟˋ","早":"ㄗㄠˇ","晨":"ㄔㄣˊ","晚":"ㄨㄢˇ","安":"ㄢ","全":"ㄑㄩㄢˊ","健":"ㄐㄧㄢˋ","康":"ㄎㄤ",
+            "運":"ㄩㄣˋ","動":"ㄉㄨㄥˋ","跑":"ㄆㄠˇ","步":"ㄅㄨˋ","游":"ㄧㄡˊ","泳":"ㄩㄥˇ","跳":"ㄊㄧㄠˋ","繩":"ㄕㄥˊ",
+            "音":"ㄧㄣ","繪":"ㄏㄨㄟˋ","畫":"ㄏㄨㄚˋ","故":"ㄍㄨˋ","事":"ㄕˋ","冒":"ㄇㄠˋ","險":"ㄒㄧㄢˇ","旅":"ㄌㄩˇ",
+            "行":"ㄒㄧㄥˊ","火":"ㄏㄨㄛˇ","車":"ㄔㄜ","飛":"ㄈㄟ","機":"ㄐㄧ","輪":"ㄌㄨㄣˊ","船":"ㄔㄨㄢˊ","城":"ㄔㄥˊ",
+            "市":"ㄕˋ","鄉":"ㄒㄧㄤ","村":"ㄘㄨㄣ","農":"ㄋㄨㄥˊ","田":"ㄊㄧㄢˊ","山":"ㄕㄢ","水":"ㄕㄨㄟˇ",
+            "河":"ㄏㄜˊ","流":"ㄌㄧㄡˊ","湖":"ㄏㄨˊ","泊":"ㄅㄛˊ","草":"ㄘㄠˇ","原":"ㄩㄢˊ","樹":"ㄕㄨˋ","木":"ㄇㄨˋ",
+            "葉":"ㄧㄝˋ","子":"ㄗˇ","果":"ㄍㄨㄛˇ","菜":"ㄘㄞˋ","米":"ㄇㄧˇ","飯":"ㄈㄢˋ","麵":"ㄇㄧㄢˋ","包":"ㄅㄠ",
+            "牛":"ㄋㄧㄡˊ","奶":"ㄋㄞˇ","蛋":"ㄉㄢˋ","糕":"ㄍㄠ","甜":"ㄊㄧㄢˊ","蜜":"ㄇㄧˋ","清":"ㄑㄧㄥ","涼":"ㄌㄧㄤˊ",
+            "夏":"ㄒㄧㄚˋ","秋":"ㄑㄧㄡ","冬":"ㄉㄨㄥ","雪":"ㄒㄩㄝˇ","雲":"ㄩㄣˊ","霧":"ㄨˋ","雷":"ㄌㄟˊ","電":"ㄉㄧㄢˋ",
+            "太":"ㄊㄞˋ","月":"ㄩㄝˋ","亮":"ㄌㄧㄤˋ","地":"ㄉㄧˋ","球":"ㄑㄧㄡˊ","宇":"ㄩˇ","宙":"ㄓㄡˋ","科":"ㄎㄜ",
+            "技":"ㄐㄧˋ","腦":"ㄋㄠˇ","網":"ㄨㄤˇ","路":"ㄌㄨˋ","資":"ㄗ","訊":"ㄒㄩㄣˋ","發":"ㄈㄚ","現":"ㄒㄧㄢˋ",
+            "創":"ㄔㄨㄤˋ","造":"ㄗㄠˋ","思":"ㄙ","考":"ㄎㄠˇ","問":"ㄨㄣˋ","題":"ㄊㄧˊ","答":"ㄉㄚˊ","案":"ㄢˋ",
+            "計":"ㄐㄧˋ","算":"ㄙㄨㄢˋ","數":"ㄕㄨˋ","國":"ㄍㄨㄛˊ","語":"ㄩˇ","英":"ㄧㄥ","文":"ㄨㄣˊ","歷":"ㄌㄧˋ",
+            "史":"ㄕˇ","理":"ㄌㄧˇ","自":"ㄗˋ","然":"ㄖㄢˊ","社":"ㄕㄜˋ","會":"ㄏㄨㄟˋ","環":"ㄏㄨㄢˊ","境":"ㄐㄧㄥˋ",
+            "保":"ㄅㄠˇ","護":"ㄏㄨˋ","愛":"ㄞˋ","惜":"ㄒㄧˊ","資":"ㄗ","源":"ㄩㄢˊ","節":"ㄐㄧㄝˊ","約":"ㄩㄝ",
+            "生":"ㄕㄥ","命":"ㄇㄧㄥˋ","活":"ㄏㄨㄛˊ","希":"ㄒㄧ","望":"ㄨㄤˋ","夢":"ㄇㄥˋ","想":"ㄒㄧㄤˇ","目":"ㄇㄨˋ",
+            "標":"ㄅㄧㄠ","成":"ㄔㄥˊ","功":"ㄍㄨㄥ","失":"ㄕ","敗":"ㄅㄞˋ","挑":"ㄊㄧㄠˇ","戰":"ㄓㄢˋ","克":"ㄎㄜˋ",
+            "服":"ㄈㄨˊ","堅":"ㄐㄧㄢ","持":"ㄔˊ","耐":"ㄋㄞˋ","心":"ㄒㄧㄣ","專":"ㄓㄨㄢ","注":"ㄓㄨˋ","合":"ㄏㄜˊ",
+            "作":"ㄗㄨㄛˋ","團":"ㄊㄨㄢˊ","結":"ㄐㄧㄝˊ","和":"ㄏㄜˊ","平":"ㄆㄧㄥˊ","世":"ㄕˋ","界":"ㄐㄧㄝˋ","台":"ㄊㄞˊ",
+            "灣":"ㄨㄢ","寶":"ㄅㄠˇ","島":"ㄉㄠˇ","美":"ㄇㄟˇ","麗":"ㄌㄧˋ","風":"ㄈㄥ","景":"ㄐㄧㄥˇ","名":"ㄇㄧㄥˊ",
+            "勝":"ㄕㄥˋ","古":"ㄍㄨˇ","蹟":"ㄐㄧ","傳":"ㄔㄨㄢˊ","統":"ㄊㄨㄥˇ","文":"ㄨㄣˊ","化":"ㄏㄨㄚˋ","藝":"ㄧˋ",
+            "術":"ㄕㄨˋ","表":"ㄅㄧㄠˇ","演":"ㄧㄢˇ","掌":"ㄓㄤˇ","聲":"ㄕㄥ","鼓":"ㄍㄨˇ","勵":"ㄌㄧˋ","讚":"ㄗㄢˋ",
+            "賞":"ㄕㄤˇ","微":"ㄨㄟˊ","笑":"ㄒㄧㄠˋ","開":"ㄎㄞ","朗":"ㄌㄤˇ","活":"ㄏㄨㄛˊ","潑":"ㄆㄛ","可":"ㄎㄜˇ",
+            "善":"ㄕㄢˋ","良":"ㄌㄧㄤˊ","正":"ㄓㄥˋ","直":"ㄓˊ","公":"ㄍㄨㄥ","守":"ㄕㄡˇ","規":"ㄍㄨㄟ","矩":"ㄐㄩˇ",
+            "圖":"ㄊㄨˊ","館":"ㄍㄨㄢˇ","醫":"ㄧ","院":"ㄩㄢˋ","警":"ㄐㄧㄥˇ","察":"ㄔㄚˊ","消":"ㄒㄧㄠ","防":"ㄈㄤˊ",
+            "員":"ㄩㄢˊ","郵":"ㄧㄡˊ","局":"ㄐㄩˊ","銀":"ㄧㄣˊ","超":"ㄔㄠ","商":"ㄕㄤ","店":"ㄉㄧㄢˋ","市":"ㄕˋ",
+            "園":"ㄩㄢˊ","動":"ㄉㄨㄥˋ","物":"ㄨˋ","植":"ㄓˊ","蝴":"ㄏㄨˊ","蝶":"ㄉㄧㄝˊ","蜜":"ㄇㄧˋ","蜂":"ㄈㄥ",
+            "小":"ㄒㄧㄠˇ","鳥":"ㄋㄧㄠˇ","大":"ㄉㄚˋ","象":"ㄒㄧㄤˋ","長":"ㄔㄤˊ","頸":"ㄐㄧㄥˇ","鹿":"ㄌㄨˋ","熊":"ㄒㄩㄥˊ",
+            "貓":"ㄇㄠ","企":"ㄑㄧˋ","鵝":"ㄜˊ","海":"ㄏㄞˇ","豚":"ㄊㄨㄣˊ","鯨":"ㄐㄧㄥ","魚":"ㄩˊ","烏":"ㄨ",
+            "龜":"ㄍㄨㄟ","兔":"ㄊㄨˋ","松":"ㄙㄨㄥ","鼠":"ㄕㄨˇ","青":"ㄑㄧㄥ","蛙":"ㄨㄚ","螞":"ㄇㄚˇ","蟻":"ㄧˇ",
+            "蜻":"ㄑㄧㄥ","蜓":"ㄊㄧㄥˊ","螢":"ㄧㄥˊ","蟲":"ㄔㄨㄥˊ","稻":"ㄉㄠˋ","穗":"ㄙㄨㄟˋ","竹":"ㄓㄨˊ","梅":"ㄇㄟˊ",
+            "蘭":"ㄌㄢˊ","菊":"ㄐㄩˊ","荷":"ㄏㄜˊ","蓮":"ㄌㄧㄢˊ","楓":"ㄈㄥ","紅":"ㄏㄨㄥˊ","黃":"ㄏㄨㄤˊ","藍":"ㄌㄢˊ",
+            "綠":"ㄌㄩˋ","白":"ㄅㄞˊ","黑":"ㄏㄟ","紫":"ㄗˇ","金":"ㄐㄧㄣ","銀":"ㄧㄣˊ","光":"ㄍㄨㄤ","亮":"ㄌㄧㄤˋ",
+            "一":"ㄧ","二":"ㄦˋ","三":"ㄙㄢ","四":"ㄙˋ","五":"ㄨˇ","六":"ㄌㄧㄡˋ","七":"ㄑㄧ","八":"ㄅㄚ","九":"ㄐㄧㄡˇ",
+            "十":"ㄕˊ","百":"ㄅㄞˇ","千":"ㄑㄧㄢ","萬":"ㄨㄢˋ","意":"ㄧˋ","帆":"ㄈㄢ","順":"ㄕㄨㄣˋ",
+            "全":"ㄑㄩㄢˊ","神":"ㄕㄣˊ","貫":"ㄍㄨㄢˋ","目":"ㄇㄨˋ","不":"ㄅㄨˋ","轉":"ㄓㄨㄢˇ","睛":"ㄐㄧㄥ",
+            "興":"ㄒㄧㄥˋ","高":"ㄍㄠ","采":"ㄘㄞˇ","烈":"ㄌㄧㄝˋ","津":"ㄐㄧㄣ","有":"ㄧㄡˇ","味":"ㄨㄟˋ",
+            "無":"ㄨˊ","憂":"ㄧㄡ","慮":"ㄌㄩˋ","相":"ㄒㄧㄤ","親":"ㄑㄧㄣ","愛":"ㄞˋ","互":"ㄏㄨˋ","助":"ㄓㄨˋ",
+            "五":"ㄨˇ","顏":"ㄧㄢˊ","六":"ㄌㄧㄡˋ","色":"ㄙㄜˋ","鳥":"ㄋㄧㄠˇ","語":"ㄩˇ","花":"ㄏㄨㄚ","香":"ㄒㄧㄤ",
+            "風":"ㄈㄥ","和":"ㄏㄜˊ","日":"ㄖˋ","麗":"ㄌㄧˋ","山":"ㄕㄢ","明":"ㄇㄧㄥˊ","水":"ㄕㄨㄟˇ","秀":"ㄒㄧㄡˋ",
+            "春":"ㄔㄨㄣ","暖":"ㄋㄨㄢˇ","開":"ㄎㄞ","秋":"ㄑㄧㄡ","高":"ㄍㄠ","氣":"ㄑㄧˋ","爽":"ㄕㄨㄤˇ",
+            "冰":"ㄅㄧㄥ","天":"ㄊㄧㄢ","雪":"ㄒㄩㄝˇ","地":"ㄉㄧˋ","人":"ㄖㄣˊ","海":"ㄏㄞˇ","水":"ㄕㄨㄟˇ",
+            "落":"ㄌㄨㄛˋ","石":"ㄕˊ","出":"ㄔㄨ","守":"ㄕㄡˇ","望":"ㄨㄤˋ","相":"ㄒㄧㄤ","助":"ㄓㄨˋ",
+            "手":"ㄕㄡˇ","足":"ㄗㄨˊ","情":"ㄑㄧㄥˊ","深":"ㄕㄣ","飲":"ㄧㄣˇ","水":"ㄕㄨㄟˇ","思":"ㄙ","源":"ㄩㄢˊ",
+            "畫":"ㄏㄨㄚˋ","蛇":"ㄕㄜˊ","添":"ㄊㄧㄢ","足":"ㄗㄨˊ","亡":"ㄨㄤˊ","羊":"ㄧㄤˊ","補":"ㄅㄨˇ","牢":"ㄌㄠˊ",
+            "井":"ㄐㄧㄥˇ","底":"ㄉㄧˇ","之":"ㄓ","蛙":"ㄨㄚ","對":"ㄉㄨㄟˋ","牛":"ㄋㄧㄡˊ","彈":"ㄊㄢˊ","琴":"ㄑㄧㄣˊ",
+            "守":"ㄕㄡˇ","株":"ㄓㄨ","待":"ㄉㄞˋ","兔":"ㄊㄨˋ","掩":"ㄧㄢˇ","耳":"ㄦˇ","盜":"ㄉㄠˋ","鈴":"ㄌㄧㄥˊ",
+            "拔":"ㄅㄚˊ","苗":"ㄇㄧㄠˊ","助":"ㄓㄨˋ","狐":"ㄏㄨˊ","假":"ㄐㄧㄚˇ","虎":"ㄏㄨˇ","威":"ㄨㄟ"
+        };
+
+        // 破音字（多音字）語詞專屬注音對照表，確保語詞與待選字卡顯示正確讀音
+        const WORD_ZHUYIN_OVERRIDES = {
+            "長頸鹿": ["ㄔㄤˊ", "ㄐㄧㄥˇ", "ㄌㄨˋ"],
+            "快樂": ["ㄎㄨㄞˋ", "ㄌㄜˋ"],
+            "音樂": ["ㄧㄣ", "ㄩㄝˋ"],
+            "音樂會": ["ㄧㄣ", "ㄩㄝˋ", "ㄏㄨㄟˋ"],
+            "旅行": ["ㄌㄩˇ", "ㄒㄧㄥˊ"],
+            "好朋友": ["ㄏㄠˇ", "ㄆㄥˊ", "ㄧㄡˇ"],
+            "好習慣": ["ㄏㄠˇ", "ㄒㄧˊ", "ㄍㄨㄢˋ"],
+            "好奇心": ["ㄏㄠˋ", "ㄑㄧˊ", "ㄒㄧㄣ"],
+            "和平": ["ㄏㄜˊ", "ㄆㄧㄥˊ"],
+            "便利商店": ["ㄅㄧㄢˋ", "ㄌㄧˋ", "ㄕㄤ", "ㄉㄧㄢˋ"],
+            "風和日麗": ["ㄈㄥ", "ㄏㄜˊ", "ㄖˋ", "ㄌㄧˋ"],
+            "相親相愛": ["ㄒㄧㄤ", "ㄑㄧㄣ", "ㄒㄧㄤ", "ㄞˋ"],
+            "守望相助": ["ㄕㄡˇ", "ㄨㄤˋ", "ㄒㄧㄤ", "ㄓㄨˋ"],
+            "地球": ["ㄉㄧˋ", "ㄑㄧㄡˊ"],
+            "地球村": ["ㄉㄧˋ", "ㄑㄧㄡˊ", "ㄘㄨㄣ"],
+            "冰天雪地": ["ㄅㄧㄥ", "ㄊㄧㄢ", "ㄒㄩㄝˇ", "ㄉㄧˋ"],
+            "發現": ["ㄈㄚ", "ㄒㄧㄢˋ"],
+            "對牛彈琴": ["ㄉㄨㄟˋ", "ㄋㄧㄡˊ", "ㄊㄢˊ", "ㄑㄧㄣˊ"],
+            "拔苗助長": ["ㄅㄚˊ", "ㄇㄧㄠˊ", "ㄓㄨˋ", "ㄓㄤˇ"],
+            "興高采烈": ["ㄒㄧㄥˋ", "ㄍㄠ", "ㄘㄞˇ", "ㄌㄧㄝˋ"],
+            "五顏六色": ["ㄨˇ", "ㄧㄢˊ", "ㄌㄧㄡˋ", "ㄙㄜˋ"],
+            "一心一意": ["ㄧ", "ㄒㄧㄣ", "ㄧ", "ㄧˋ"],
+            "一帆風順": ["ㄧ", "ㄈㄢ", "ㄈㄥ", "ㄕㄨㄣˋ"]
+        };
+
+        // 基礎語詞資料庫（二字詞、三字詞、四字詞 + 專屬例句）
+        const BASE_WORD_DATA = [
+            // --- 二字詞 ---
+            { word: "快樂", sentence: "和好朋友一起在操場上玩遊戲，真是一件快樂的事。" },
+            { word: "學習", sentence: "我們每天都要保持好奇心，認真學習新的知識。" },
+            { word: "朋友", sentence: "好朋友在遇到困難時，總是會互相幫忙與鼓勵。" },
+            { word: "陽光", sentence: "早晨溫暖的陽光灑進教室，讓人覺得精神百倍。" },
+            { word: "春天", sentence: "春天來了，公園裡的百花齊放，處處充滿生機。" },
+            { word: "花朵", sentence: "花園裡五顏六色的花朵吸引了許多蝴蝶前來採蜜。" },
+            { word: "森林", sentence: "這座古老的森林裡住著許多珍貴的野生動物。" },
+            { word: "海洋", sentence: "我們要好好愛護海洋環境，不隨便亂丟垃圾。" },
+            { word: "星空", sentence: "夏天的夜晚，鄉下的星空看起來特別明亮美麗。" },
+            { word: "彩虹", sentence: "午後雷陣雨停了，天空中出現了一道美麗的彩虹。" },
+            { word: "微風", sentence: "傍晚時分，河岸邊吹來陣陣涼爽的微風，十分舒服。" },
+            { word: "細雨", sentence: "春天的細雨輕輕飄落，滋潤了大地上的小草。" },
+            { word: "書本", sentence: "閱讀有趣的書本，可以帶領我們認識世界各地的文化。" },
+            { word: "鉛筆", sentence: "寫作業之前，記得先把鉛筆削尖，字跡才會工整。" },
+            { word: "教室", sentence: "下課鐘聲響起，同學們紛紛走出教室到操場活動。" },
+            { word: "操場", sentence: "體育課時，老師帶大家到操場上練習大隊接力。" },
+            { word: "老師", sentence: "老師很有耐心地指導我們解開這道困難的數學題。" },
+            { word: "同學", sentence: "班上的同學相處非常融洽，就像一個大家庭。" },
+            { word: "努力", sentence: "只要肯努力練習，每個人都能在比賽中發揮最好的實力。" },
+            { word: "認真", sentence: "姐姐做任何事情都非常認真，是大家學習的好榜樣。" },
+            { word: "聰明", sentence: "他不僅頭腦聰明，而且非常謙虛有禮貌。" },
+            { word: "勇敢", sentence: "面對未知的挑戰，我們要像探險家一樣勇敢前進。" },
+            { word: "誠實", sentence: "誠實是一種美好的品德，能贏得別人的信任。" },
+            { word: "禮貌", sentence: "見到師長與長輩時主動問好，是有禮貌的表現。" },
+            { word: "幫助", sentence: "能伸出援手幫助需要協助的人，心裡會感到很踏實。" },
+            { word: "分享", sentence: "把心愛的玩具和故事書與大家分享，快樂會加倍。" },
+            { word: "感謝", sentence: "我們要懷著感謝的心，謝謝父母與師長的辛勞照顧。" },
+            { word: "幸福", sentence: "全家人平安健康地聚在一起吃晚餐，就是最大的幸福。" },
+            { word: "溫暖", sentence: "寒流來襲時，喝上一碗熱騰騰的湯讓人感到很溫暖。" },
+            { word: "家庭", sentence: "在充滿愛與關懷的家庭中成長，孩子會更有自信。" },
+            { word: "早晨", sentence: "每天早晨起床後，我都會先喝一杯溫開水再吃早餐。" },
+            { word: "安全", sentence: "過馬路時一定要看清紅綠燈，注意交通安全。" },
+            { word: "健康", sentence: "均衡飲食加上規律運動，才能擁有健康的身體。" },
+            { word: "運動", sentence: "每天適度運動三十分鐘，有助於增強身體的抵抗力。" },
+            { word: "跑步", sentence: "爸爸每天早上都會到公園跑步，維持良好的體能。" },
+            { word: "游泳", sentence: "炎熱的夏天裡，去游泳池游泳是最消暑的活動。" },
+            { word: "音樂", sentence: "聽著輕柔的鋼琴音樂，能讓緊張的心情慢慢放鬆。" },
+            { word: "繪畫", sentence: "妹妹非常喜歡繪畫，常常把生活中的趣事畫下來。" },
+            { word: "故事", sentence: "睡前媽媽總會為我們說一個精彩又溫馨的童話故事。" },
+            { word: "冒險", sentence: "這本小說描寫一群少年在無人島上展開奇幻冒險。" },
+            { word: "旅行", sentence: "暑假期間，我們全家計畫到花東地區進行一趟火車旅行。" },
+            { word: "火車", sentence: "坐火車旅行時，可以沿途欣賞窗外美麗的田園風光。" },
+            { word: "飛機", sentence: "抬頭望向藍天，一架白色飛機正劃過雲端飛向遠方。" },
+            { word: "城市", sentence: "這座現代化的城市裡，有許多高樓大廈和便利的捷運。" },
+            { word: "鄉村", sentence: "假日時到鄉村走走，呼吸新鮮空氣，令人心曠神怡。" },
+            { word: "高山", sentence: "台灣有許多壯麗的高山，吸引國內外登山客前來挑戰。" },
+            { word: "河流", sentence: "清澈的河流蜿蜒流過山谷，孕育了豐富的生態。" },
+            { word: "草原", sentence: "一望無際的綠色草原上，有成群的牛羊正在吃草。" },
+            { word: "樹木", sentence: "社區公園裡種滿了高大的樹木，夏天時非常涼爽。" },
+            { word: "葉子", sentence: "秋天一到，楓樹的葉子就會轉變成美麗的火紅色。" },
+            { word: "蘋果", sentence: "這顆紅通通的蘋果吃起來又香又脆，非常美味。" },
+            { word: "西瓜", sentence: "夏天吃上一片冰涼多汁的西瓜，真是透心涼。" },
+            { word: "麵包", sentence: "剛出爐的麵包散發出陣陣麥香，讓人忍不住想咬一口。" },
+            { word: "牛奶", sentence: "早餐喝一杯營養的牛奶，能補充一天所需的鈣質。" },
+            { word: "蛋糕", sentence: "生日派對上，大家一起唱生日快樂歌並分享美味蛋糕。" },
+            { word: "甜蜜", sentence: "回憶起童年和祖父母相處的時光，心中充滿甜蜜。" },
+            { word: "清涼", sentence: "山泉水摸起來十分清涼，洗去了一身爬山的疲憊。" },
+            { word: "夏天", sentence: "夏天是蟬鳴鳥叫的季節，也是同學們最期待暑假的時候。" },
+            { word: "秋天", sentence: "秋天的天氣涼爽宜人，非常適合全家一起去郊外踏青。" },
+            { word: "冬天", sentence: "寒流報到的冬天，合歡山頂有時會降下白茫茫的瑞雪。" },
+            { word: "太陽", sentence: "太陽每天從東方升起，帶給地球光亮與熱能。" },
+            { word: "月亮", sentence: "中秋節晚上的月亮又大又圓，像一個銀白色的玉盤。" },
+            { word: "地球", sentence: "地球是我們唯一的家園，每個人都有責任保護它。" },
+            { word: "宇宙", sentence: "浩瀚無垠的宇宙中，藏著許多等待科學家探索的奧秘。" },
+            { word: "科技", sentence: "現代科技日新月異，讓遠距離通訊變得非常方便。" },
+            { word: "電腦", sentence: "我們可以利用電腦查詢學習資料，但要注意使用時間。" },
+            { word: "網路", sentence: "使用網路時要遵守網路禮節，並保護好個人隱私。" },
+            { word: "發現", sentence: "科學家在深海裡發現了一種從未見過的發光魚類。" },
+            { word: "創造", sentence: "只要勇於嘗試與思考，就能創造出意想不到的成果。" },
+            { word: "思考", sentence: "遇到難題時不要急著放棄，冷靜思考就能找到解決方法。" },
+            { word: "問題", sentence: "上課有聽不懂的地方，應該勇敢舉手向老師提出問題。" },
+            { word: "答案", sentence: "經過反覆驗算後，他終於寫出了正確的數學答案。" },
+            { word: "計算", sentence: "這道題目需要仔細計算每一個步驟，才不會出錯。" },
+            { word: "自然", sentence: "大自然裡蘊藏著豐富的學問，值得我們細心觀察。" },
+            { word: "社會", sentence: "每個人在社會上扮演不同角色，共同維持生活運作。" },
+            { word: "環境", sentence: "維持整潔的學習環境，能讓大家上課時更專心。" },
+            { word: "保護", sentence: "消防員與警察叔叔日夜堅守崗位，保護民眾的安全。" },
+            { word: "愛惜", sentence: "我們應該愛惜糧食與水資源，養成節約的好習慣。" },
+            { word: "資源", sentence: "做好垃圾分類與資源回收，可以減少對環境的負擔。" },
+            { word: "節約", sentence: "隨手關燈與關緊水龍頭，是日常生活中節約能源的好方法。" },
+            { word: "生命", sentence: "每一個生命都是獨特而珍貴的，值得我們尊重與愛護。" },
+            { word: "生活", sentence: "規律的生活作息能讓我們每天都充滿活力。" },
+            { word: "希望", sentence: "我誠心希望新的一年裡，身邊的每個人都平安快樂。" },
+            { word: "夢想", sentence: "他從小就立下夢想，長大後要成為一名優秀的建築師。" },
+            { word: "目標", sentence: "只要設定明確的目標並一步步實踐，就一定能成功。" },
+            { word: "成功", sentence: "成功的背後往往需要付出無數的汗水與堅持。" },
+            { word: "挑戰", sentence: "參加演講比賽對我來說是一項全新的自我挑戰。" },
+            { word: "克服", sentence: "他憑著堅強的毅力，終於克服了害怕上台說話的恐懼。" },
+            { word: "堅持", sentence: "學習任何才藝都需要持之以恆的堅持，不能半途而廢。" },
+            { word: "耐心", sentence: "照顧小動物需要極大的耐心與細心。" },
+            { word: "專注", sentence: "選手們在比賽場上神情專注，全力爭取最高榮譽。" },
+            { word: "合作", sentence: "這項科學實驗需要小組成員分工合作才能順利完成。" },
+            { word: "團結", sentence: "俗話說團結力量大，只要大家同心協力就能度過難關。" },
+            { word: "和平", sentence: "全人類都期盼生活在一個沒有戰爭、充滿和平的世界。" },
+            { word: "世界", sentence: "閱讀能打開一扇窗，讓我們看見更寬廣的世界。" },
+            { word: "台灣", sentence: "台灣是一座物產豐饒、人情味濃厚的美麗寶島。" },
+            { word: "寶島", sentence: "台灣四季如春且風景優美，因此享有寶島的美稱。" },
+            { word: "美麗", sentence: "日月潭的湖光山色十分美麗，每年吸引許多遊客造訪。" },
+            { word: "風景", sentence: "沿著海岸公路行駛，可以一路欣賞壯闊的太平洋風景。" },
+            { word: "文化", sentence: "參觀博物館能幫助我們深入了解在地的歷史與文化。" },
+            { word: "藝術", sentence: "這座美術館展出了許多國內外知名畫家的藝術作品。" },
+            { word: "表演", sentence: "校慶園遊會上，社團同學帶來了精彩絕倫的舞蹈表演。" },
+            { word: "掌聲", sentence: "表演結束後，台下觀眾報以熱烈的掌聲表示讚賞。" },
+            { word: "鼓勵", sentence: "父母的一句鼓勵，往往能帶給孩子無窮的前進動力。" },
+            { word: "微笑", sentence: "臉上常保親切的微笑，能拉近人與人之間的距離。" },
+            { word: "開朗", sentence: "她個性十分開朗樂觀，總是能帶給周圍的人歡笑。" },
+            { word: "活潑", sentence: "這群活潑可愛的小朋友在草地上開心地追逐嬉戲。" },
+            { word: "善良", sentence: "他有一顆善良的心，經常主動照顧年邁的鄰居。" },
+            { word: "公平", sentence: "比賽裁判必須秉持公平公正的原則進行判決。" },
+            { word: "規矩", sentence: "在圖書館裡要遵守安靜閱讀的規矩，不能大聲喧嘩。" },
+            { word: "蝴蝶", sentence: "毛毛蟲經過蛻變之後，終於化身為翩翩飛舞的蝴蝶。" },
+            { word: "蜜蜂", sentence: "勤勞的蜜蜂一大早就飛出蜂巢，在花叢間忙著採蜜。" },
+            { word: "小鳥", sentence: "清晨時分，樹梢上的小鳥唱著清脆悅耳的歌聲。" },
+            { word: "大象", sentence: "動物園裡的大象用長長的鼻子捲起乾草送進嘴裡。" },
+            { word: "熊貓", sentence: "圓滾滾的大熊貓正在悠閒地啃食新鮮的竹葉。" },
+            { word: "企鵝", sentence: "南極的企鵝成群結隊地在冰原上搖搖擺擺地走路。" },
+            { word: "海豚", sentence: "聰明活潑的海豚在蔚藍的大海中躍出水面。" },
+            { word: "烏龜", sentence: "雖然烏龜爬行的速度很慢，但它憑著毅力走完了全程。" },
+            { word: "松鼠", sentence: "一隻毛茸茸的小松鼠抱著松果迅速爬上了大樹。" },
+            { word: "青蛙", sentence: "夏夜的池塘邊，傳來陣陣響亮的青蛙叫聲。" },
+            { word: "螞蟻", sentence: "小小螞蟻雖然力氣不大，卻能齊心協力搬運食物。" },
+            { word: "蜻蜓", sentence: "池塘水面上，幾隻紅色的蜻蜓正輕盈地低空飛翔。" },
+
+            // --- 補充常用二字詞 ---
+            { word: "風車", sentence: "公園裡的風車隨著微風慢慢轉動，吸引小朋友駐足觀賞。" },
+            { word: "風箏", sentence: "春天的河堤邊，許多小朋友開心地放著五顏六色的風箏。" },
+            { word: "雨傘", sentence: "出門前看到烏雲密佈，媽媽提醒我記得帶一把雨傘。" },
+            { word: "白雲", sentence: "藍天裡飄著幾朵白雲，看起來像一團團軟綿綿的棉花糖。" },
+            { word: "星星", sentence: "夜晚的天空掛滿了閃閃發亮的星星，美得讓人驚嘆。" },
+            { word: "月光", sentence: "皎潔的月光灑在湖面上，映出一片銀白色的波光。" },
+            { word: "花園", sentence: "奶奶的花園裡種滿了各式各樣的花，四季都很熱鬧。" },
+            { word: "公園", sentence: "放學後，我和弟弟常到社區公園玩溜滑梯和盪鞦韆。" },
+            { word: "學校", sentence: "學校的操場上，同學們正在進行熱鬧的體育課。" },
+            { word: "書包", sentence: "睡覺前，我會先把明天要用的課本放進書包裡。" },
+            { word: "作業", sentence: "寫完功課之後，我會仔細檢查作業有沒有漏寫的地方。" },
+            { word: "午餐", sentence: "中午的午餐時間，同學們排隊領取營養的飯菜。" },
+            { word: "水果", sentence: "每天吃適量的水果，可以補充維生素，讓身體更健康。" },
+            { word: "蔬菜", sentence: "媽媽說多吃蔬菜不挑食，才能長得又高又壯。" },
+            { word: "米飯", sentence: "熱騰騰的米飯配上香噴噴的菜餚，是最簡單的幸福。" },
+            { word: "糖果", sentence: "吃完糖果之後要記得刷牙，才不會蛀牙。" },
+            { word: "玩具", sentence: "玩完玩具後，要記得收拾整齊放回原來的位置。" },
+            { word: "汽車", sentence: "馬路上的汽車看到紅燈都會停下來，讓行人安全通過。" },
+            { word: "時間", sentence: "時間過得很快，我們要好好把握，不要浪費光陰。" },
+            { word: "眼睛", sentence: "看書時要保持適當的距離，才能好好保護我們的眼睛。" },
+            { word: "網紅", sentence: "有些網紅會在網路上分享生活點滴，但我們要學會分辨資訊的真假。" },
+
+            { word: "成蟲", sentence: "蝴蝶的幼蟲經過化蛹的階段，最後會羽化成美麗的成蟲。" },
+            { word: "幼蟲", sentence: "毛毛蟲是蝴蝶的幼蟲，牠整天忙著大口啃食葉子。" },
+            { word: "蟲卵", sentence: "母蝴蝶會把蟲卵產在葉片背面，讓孩子一孵化就有食物吃。" },
+            { word: "昆蟲", sentence: "蜜蜂、蝴蝶和螞蟻都是昆蟲，身體分成頭、胸、腹三個部分。" },
+            { word: "蝌蚪", sentence: "池塘裡的蝌蚪拖著小尾巴，慢慢長出腳變成青蛙。" },
+            { word: "蛻變", sentence: "毛毛蟲經過蛻變，終於變成了展翅飛翔的蝴蝶。" },
+
+            { word: "愛護", sentence: "我們要愛護公物，使用完畢後記得物歸原位，讓大家都能繼續使用。" },
+            { word: "愛心", sentence: "同學們捐出自己的零用錢，用愛心幫助生活困難的家庭。" },
+            { word: "關心", sentence: "鄰居生病時，我們主動上前關心，並送上一碗熱湯。" },
+            { word: "關懷", sentence: "老師的一句關懷，讓剛轉學來的同學感到十分溫暖。" },
+            { word: "照顧", sentence: "姐姐每天放學後，都會細心照顧生病的小弟弟。" },
+            { word: "尊重", sentence: "每個人的想法都不一樣，我們要學會尊重別人的意見。" },
+            { word: "包容", sentence: "面對同學不小心犯的錯誤，我們要多一點包容，少一點責怪。" },
+            { word: "體貼", sentence: "小明很體貼，看到媽媽提著重物，立刻跑過去幫忙。" },
+            { word: "珍惜", sentence: "我們要珍惜和家人、朋友相處的每一段美好時光。" },
+            { word: "守護", sentence: "警察與消防員日夜守護著社區，讓大家能安心生活。" },
+            { word: "孝順", sentence: "孝順的孩子會主動幫忙做家事，讓父母感到欣慰。" },
+            { word: "友愛", sentence: "同學之間互相友愛，班級的氣氛就會變得更溫暖融洽。" },
+            { word: "感恩", sentence: "我們要懷著感恩的心，謝謝每一位幫助過我們的人。" },
+            { word: "負責", sentence: "做錯事情時，勇敢承認並負責到底，才是值得學習的態度。" },
+            { word: "禮讓", sentence: "搭乘公車時，主動禮讓座位給老人和孕婦，是很有禮貌的行為。" },
+            { word: "謙虛", sentence: "他拿到比賽冠軍後依然謙虛，並感謝老師和同學的幫忙。" },
+            { word: "慈愛", sentence: "奶奶用慈愛的眼神看著孫子，輕輕摸了摸他的頭。" },
+
+            // --- 三字詞 ---
+            { word: "圖書館", sentence: "週末下午，我最喜歡到安靜的圖書館借閱課外讀物。" },
+            { word: "動物園", sentence: "兒童節那天，爸爸媽媽帶我們去動物園看長頸鹿和熊貓。" },
+            { word: "運動場", sentence: "運動會當天，運動場上擠滿了前來加油打氣的家長。" },
+            { word: "小朋友", sentence: "老師帶領幼兒園的小朋友一起唱遊並認識顏色。" },
+            { word: "好朋友", sentence: "我們從一年級開始就是無話不談的好朋友。" },
+            { word: "大自然", sentence: "走進大自然的懷抱，能讓我們學習愛護一草一木。" },
+            { word: "地球村", sentence: "隨著交通與網路發達，世界各國已成為緊密相連的地球村。" },
+            { word: "音樂會", sentence: "昨晚的慈善音樂會演奏了許多動聽的台灣民謠。" },
+            { word: "運動會", sentence: "為了下個月的校慶運動會，全班同學每天都在練習接力。" },
+            { word: "故事書", sentence: "這本彩繪故事書內容生動有趣，讓人愛不釋手。" },
+            { word: "太陽光", sentence: "植物需要充足的太陽光進行光合作用才能茁壯成長。" },
+            { word: "向日葵", sentence: "田野裡的向日葵總是朝著太陽的方向綻放金黃色花朵。" },
+            { word: "長頸鹿", sentence: "長頸鹿伸長了脖子，輕鬆地吃到高大樹梢上的嫩葉。" },
+            { word: "螢火蟲", sentence: "春末夏初的夜晚，山谷裡可以看到許多閃閃發光的螢火蟲。" },
+            { word: "蝴蝶結", sentence: "妹妹在頭髮上別了一個粉紅色的蝴蝶結，看起來真可愛。" },
+            { word: "羽毛球", sentence: "下課後，我和同學在體育館裡開心地打羽毛球。" },
+            { word: "消防員", sentence: "英勇的消防員冒著濃煙衝進火場，順利救出受困民眾。" },
+            { word: "便利商店", sentence: "巷口的便利商店提供許多生活服務，非常方便。" },
+            { word: "雜貨店", sentence: "村口那間老雜貨店賣著許多充滿童年回憶的古早味零食。" },
+            { word: "警察局", sentence: "如果在路上撿到遺失的錢包，應該立刻送到附近的警察局。" },
+            { word: "火車站", sentence: "這座百年歷史的木造火車站是當地著名的觀光景點。" },
+            { word: "飛機場", sentence: "我們提早兩個小時抵達飛機場，準備辦理登機手續。" },
+            { word: "巧克力", sentence: "媽媽親手烘焙的巧克力餅乾香氣四溢，非常受歡迎。" },
+            { word: "冰淇淋", sentence: "炎熱的午後來一球香草冰淇淋，讓人感到無比清涼。" },
+            { word: "紅豆湯", sentence: "冬天晚上喝一碗熱呼呼的紅豆湯，全身都暖和了起來。" },
+            { word: "音樂家", sentence: "這位著名的音樂家從小就展現出過人的鋼琴演奏天賦。" },
+            { word: "科學家", sentence: "科學家透過不斷的實驗與研究，發明了許多造福人類的技術。" },
+            { word: "藝術家", sentence: "這位藝術家善於利用回收木材創作出栩栩如生的雕塑。" },
+            { word: "建築師", sentence: "建築師設計了一座兼具環保與美感的綠建築圖書館。" },
+            { word: "好習慣", sentence: "從小養成早睡早起與主動閱讀的好習慣，終身受用無窮。" },
+            { word: "自信心", sentence: "老師的讚美與肯定，大大提升了他在舞台上的自信心。" },
+            { word: "好奇心", sentence: "保持旺盛的好奇心，是探索科學奧秘的第一步。" },
+            { word: "同理心", sentence: "學會站在別人的立場著想，就是擁有同理心的表現。" },
+            { word: "創造力", sentence: "積木遊戲可以激發孩子無限的想像力與創造力。" },
+            { word: "生命力", sentence: "石縫中冒出的小草展現出強韌的生命力，令人敬佩。" },
+            { word: "風景區", sentence: "假日時，這座國家風景區總是吸引許多遊客前來踏青賞景。" },
+            { word: "遊樂園", sentence: "兒童節連假時，全家人一起到遊樂園搭乘摩天輪和雲霄飛車。" },
+
+            { word: "毛毛蟲", sentence: "一隻綠色的毛毛蟲正慢吞吞地爬過葉片，努力準備結蛹。" },
+
+            // --- 四字詞 / 成語 ---
+            { word: "一帆風順", sentence: "大家在機場為即將出國留學的表哥送行，祝福他一路一帆風順。" },
+            { word: "一心一意", sentence: "他一心一意準備這次的鋼琴檢定，每天都勤奮練習。" },
+            { word: "全神貫注", sentence: "上課時，同學們都全神貫注地聆聽老師講解實驗步驟。" },
+            { word: "目不轉睛", sentence: "魔術師精彩的表演讓台下觀眾看得目不轉睛，連連驚呼。" },
+            { word: "興高采烈", sentence: "得知明天要去校外教學，全班同學都興高采烈地討論著。" },
+            { word: "津津有味", sentence: "弟弟捧著那本偵探小說看得津津有味，連吃飯時間都忘了。" },
+            { word: "無憂無慮", sentence: "看著孩子們在草地上無憂無慮地奔跑，大人們也露出了笑容。" },
+            { word: "相親相愛", sentence: "兄弟姊妹之間應該彼此包容、相親相愛，不隨便爭吵。" },
+            { word: "五顏六色", sentence: "春天一到，花園裡開滿了五顏六色的花朵，美不勝收。" },
+            { word: "鳥語花香", sentence: "清晨的森林步道鳥語花香，讓人感覺彷彿置身仙境。" },
+            { word: "風和日麗", sentence: "趁著今天風和日麗的好天氣，我們全家一起去爬山踏青。" },
+            { word: "山明水秀", sentence: "花蓮是一個山明水秀的好地方，每年都吸引大批遊客。" },
+            { word: "春暖花開", sentence: "等到春暖花開的季節，我們再一起約去賞櫻花吧！" },
+            { word: "秋高氣爽", sentence: "秋高氣爽的十月天，非常適合在戶外舉辦野餐活動。" },
+            { word: "冰天雪地", sentence: "在冰天雪地的北極圈裡，北極熊依然能自在地生活。" },
+            { word: "人山人海", sentence: "跨年晚會現場擠得人山人海，到處洋溢著歡樂的氣氛。" },
+            { word: "水落石出", sentence: "經過警方仔細調查，這起失竊案終於水落石出，真相大白。" },
+            { word: "守望相助", sentence: "鄰里之間發揮守望相助的精神，讓社區變得更加安全溫暖。" },
+            { word: "手足情深", sentence: "他們兩兄弟從小一起長大，手足情深，總是互相扶持。" },
+            { word: "飲水思源", sentence: "我們要懂得飲水思源，感謝每一位曾經幫助過我們的人。" },
+            { word: "畫蛇添足", sentence: "這篇文章已經寫得很完整了，再多加結尾反而顯得畫蛇添足。" },
+            { word: "亡羊補牢", sentence: "發現錯誤後立刻改正，就像亡羊補牢一樣，永遠不會太遲。" },
+            { word: "井底之蛙", sentence: "我們要多閱讀、多看世界，才不會變成目光短淺的井底之蛙。" },
+            { word: "對牛彈琴", sentence: "跟完全不懂音樂的人談論交響樂，簡直就是對牛彈琴。" },
+            { word: "守株待兔", sentence: "做任何事都要腳踏實地努力，千萬不能存有守株待兔的僥倖心理。" },
+            { word: "拔苗助長", sentence: "學習必須循序漸進，如果急於求成只會造成拔苗助長的反效果。" },
+            { word: "狐假虎威", sentence: "他總是仗著哥哥的勢力欺負同學，這種狐假虎威的行為真不可取。" },
+            { word: "快樂學習", sentence: "在遊戲與互動中快樂學習，能讓記憶變得更加深刻。" },
+            { word: "愛護地球", sentence: "隨手做好環保與節能減碳，是每個人愛護地球的具體行動。" },
+            { word: "平安健康", sentence: "新年期間，大家互相拜年，祝福彼此在新的一年平安健康。" },
+            { word: "勤奮努力", sentence: "只要保持勤奮努力的態度，再困難的目標也有達成的一天。" }
+        ];
+
+        // ==========================================
+        // 2. 全字庫索引與自動造句引擎
+        // ==========================================
+        const CUSTOM_WORDS_STORAGE_KEY = 'mandarin_word_game_custom_v2';
+        let fullDictionaryMap = new Map(); // word -> { word, len, zhuyin[], sentence }
+
+        function getCharZhuyin(ch) {
+            return CHAR_ZHUYIN_MAP[ch] || '';
+        }
+
+        function getWordZhuyinArray(wordStr) {
+            if (WORD_ZHUYIN_OVERRIDES[wordStr]) {
+                return [...WORD_ZHUYIN_OVERRIDES[wordStr]];
+            }
+            return Array.from(wordStr).map(c => getCharZhuyin(c));
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // 僅接受 2～4 個中文字
+        function isValidWordStr(str) {
+            return /^[\u4e00-\u9fff]{2,4}$/.test(str);
+        }
+
+        function generateAutoSentence(word) {
+            const len = word.length;
+            if (len === 2) {
+                return `老師在國語課堂上教我們認識「${word}」這個語詞，並練習用它來造句。`;
+            } else if (len === 3) {
+                return `在日常生活的對話與文章中，我們常常會用到「${word}」這個詞語。`;
+            } else {
+                return `作文比賽時，如果能恰當地運用「${word}」這個四字詞語，文章會更加生動。`;
+            }
+        }
+
+        function rebuildFullDictionary() {
+            fullDictionaryMap.clear();
+
+            // 載入內建詞庫
+            BASE_WORD_DATA.forEach(item => {
+                const chars = Array.from(item.word);
+                if (chars.length >= 2 && chars.length <= 4) {
+                    fullDictionaryMap.set(item.word, {
+                        word: item.word,
+                        len: chars.length,
+                        zhuyin: getWordZhuyinArray(item.word),
+                        sentence: item.sentence || generateAutoSentence(item.word)
+                    });
+                }
+            });
+
+            // 載入 localStorage 自訂詞庫
+            try {
+                const saved = JSON.parse(localStorage.getItem(CUSTOM_WORDS_STORAGE_KEY) || '[]');
+                if (Array.isArray(saved)) {
+                    saved.forEach(item => {
+                        if (item && typeof item.word === 'string' && isValidWordStr(item.word)) {
+                            const chars = Array.from(item.word);
+                            if (chars.length >= 2 && chars.length <= 4) {
+                                fullDictionaryMap.set(item.word, {
+                                    word: item.word,
+                                    len: chars.length,
+                                    zhuyin: getWordZhuyinArray(item.word),
+                                    sentence: item.sentence || generateAutoSentence(item.word)
+                                });
+                            }
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn('讀取自訂詞庫略過:', e);
+            }
+
+            const countLabel = document.getElementById('dict-count-label');
+            if (countLabel) {
+                countLabel.textContent = `收錄詞彙：${fullDictionaryMap.size} 組`;
+            }
+        }
+
+        // 找出目前場上可用字卡能組出的所有合法語詞（不重複字卡實體）
+        function findAllPossibleWordsFromTiles(tiles, includeLocked = false) {
+            const availableChars = tiles
+                .filter(t => includeLocked || !t.locked)
+                .map(t => t.char);
+
+            // 統計每個字出現的可用次數
+            const charCounts = {};
+            availableChars.forEach(c => {
+                charCounts[c] = (charCounts[c] || 0) + 1;
+            });
+
+            const results = [];
+            fullDictionaryMap.forEach((wordObj, wordStr) => {
+                const needed = {};
+                let canForm = true;
+                for (const ch of wordStr) {
+                    needed[ch] = (needed[ch] || 0) + 1;
+                    if (!charCounts[ch] || needed[ch] > charCounts[ch]) {
+                        canForm = false;
+                        break;
+                    }
+                }
+                if (canForm) {
+                    results.push(wordObj);
+                }
+            });
+
+            // 依字數長度排序（2 -> 3 -> 4）
+            return results.sort((a, b) => a.len - b.len);
+        }
+
+        // ==========================================
+        // 3. 遊戲狀態管理
+        // ==========================================
+        const gameState = {
+            level: 1,
+            score: 0,
+            showZhuyin: true,
+            soundEnabled: true,
+            patternName: '',
+            tiles: [], // [{ id, char, zhuyin, locked }]
+            slots: [], // 動態陣列，不預設格子數，最多容納 4 個 tile.id
+            solvedWords: [], // 本關已成功合出的 wordObj
+            latestSolved: null,
+            lastFailedWord: '',
+            isChecking: false,
+            hintRevealed: false
+        };
+
+        // ==========================================
+        // 4. Web Audio 音效與台灣國語語音朗讀
+        // ==========================================
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!gameState.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'pop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'success') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        g.gain.setValueAtTime(0.15, now + idx * 0.07);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.28);
+                        o.start(now + idx * 0.07);
+                        o.stop(now + idx * 0.07 + 0.29);
+                    });
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(210, now);
+                    osc.frequency.linearRampToValueAtTime(145, now + 0.25);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                }
+            } catch (e) {
+                // 忽略部分瀏覽器音訊限制
+            }
+        }
+
+        function speakLatestSentence() {
+            if (!gameState.latestSolved || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const text = `${gameState.latestSolved.word}。${gameState.latestSolved.sentence}`;
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'zh-TW';
+                utter.rate = 0.92;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                console.warn('語音朗讀不可用', e);
+            }
+        }
+
+        // ==========================================
+        // 5. 慶祝彩帶粒子特效
+        // ==========================================
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const myId = ++confettiRunId; // 新動畫啟動時，舊動畫自動停止，避免互相清除而閃爍
+            const colors = ['#F59E0B', '#10B981', '#3B82F6', '#EF4444', '#EC4899'];
+            const particles = Array.from({ length: 48 }, () => ({
+                x: W * (0.35 + Math.random() * 0.3),
+                y: H * 0.45,
+                vx: (Math.random() - 0.5) * 14,
+                vy: -Math.random() * 12 - 4,
+                size: Math.random() * 7 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rot: Math.random() * 360,
+                vRot: (Math.random() - 0.5) * 12
+            }));
+
+            let frame = 0;
+            function step() {
+                if (myId !== confettiRunId) return;
+                frame++;
+                ctx.clearRect(0, 0, W, H);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.45;
+                    p.rot += p.vRot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    ctx.restore();
+                });
+                if (frame < 55) {
+                    requestAnimationFrame(step);
+                } else {
+                    ctx.clearRect(0, 0, W, H);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+        let confettiRunId = 0;
+
+        // ==========================================
+        // 6. 嚴格出題引擎（確保 10 字且絕不無解）
+        // ==========================================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function pickRandomWordsByLength(len, count, excludeCharsSet) {
+            const candidates = shuffleArray(
+                Array.from(fullDictionaryMap.values()).filter(w => w.len === len)
+            );
+            const picked = [];
+            for (const wObj of candidates) {
+                if (picked.length >= count) break;
+                const chars = Array.from(wObj.word);
+                // 避免同一個字在同一關重複太多次造成混亂
+                const hasOverlap = chars.some(c => excludeCharsSet.has(c));
+                if (!hasOverlap) {
+                    picked.push(wObj);
+                    chars.forEach(c => excludeCharsSet.add(c));
+                }
+            }
+            return picked;
+        }
+
+        function generateNewLevel(incrementLevel = false) {
+            if (incrementLevel) {
+                gameState.level += 1;
+            }
+
+            // 定義 7 種符合規則的出題模式（保證至少有一組可合詞，總字數固定 10 字）
+            const modes = [
+                { name: '5字合(1二+1三)＋5干擾', plan: [2, 3] },
+                { name: '僅1組二字詞＋8干擾', plan: [2] },
+                { name: '僅1組三字詞＋7干擾', plan: [3] },
+                { name: '僅1組四字詞＋6干擾', plan: [4] },
+                { name: '多組二字詞(2~5組)', plan: Array(Math.floor(Math.random() * 4) + 2).fill(2) },
+                { name: '多組三字詞(2~3組)', plan: Array(Math.floor(Math.random() * 2) + 2).fill(3) },
+                { name: '雙組四字詞(2組)＋2干擾', plan: [4, 4] }
+            ];
+
+            // 難度隨關卡成長：前 2 關不出四字詞題型；第 5 關起不再出最簡單的「單組二字詞」
+            const modePool = modes.filter((m, i) => {
+                if (gameState.level < 3 && (i === 3 || i === 6)) return false;
+                if (gameState.level >= 5 && i === 1) return false;
+                return true;
+            });
+            const selectedMode = modePool[Math.floor(Math.random() * modePool.length)];
+            const usedChars = new Set();
+            const targetWords = [];
+
+            selectedMode.plan.forEach(len => {
+                const picked = pickRandomWordsByLength(len, 1, usedChars);
+                if (picked.length > 0) {
+                    targetWords.push(picked[0]);
+                }
+            });
+
+            // 保底檢查：萬一隨機篩選不足，至少放入一組二字詞與一組三字詞
+            if (targetWords.length === 0) {
+                const fallbackTwo = pickRandomWordsByLength(2, 1, usedChars);
+                const fallbackThree = pickRandomWordsByLength(3, 1, usedChars);
+                targetWords.push(...fallbackTwo, ...fallbackThree);
+            }
+
+            // 收集目標字元與對應的語詞正確讀音（避免破音字如「長頸鹿」的「長」誤標為 ㄓㄤˇ）
+            const finalEntries = [];
+            targetWords.forEach(wObj => {
+                const chars = Array.from(wObj.word);
+                const zArr = getWordZhuyinArray(wObj.word);
+                chars.forEach((ch, idx) => {
+                    finalEntries.push({ char: ch, zhuyin: zArr[idx] || getCharZhuyin(ch) });
+                });
+            });
+
+            // 補足干擾字至滿 10 個國字
+            const distractorPool = shuffleArray(Object.keys(CHAR_ZHUYIN_MAP));
+            for (const ch of distractorPool) {
+                if (finalEntries.length >= 10) break;
+                if (!usedChars.has(ch)) {
+                    finalEntries.push({ char: ch, zhuyin: getCharZhuyin(ch) });
+                    usedChars.add(ch);
+                }
+            }
+
+            // 洗牌並建立 10 張字卡物件
+            const shuffledEntries = shuffleArray(finalEntries).slice(0, 10);
+            gameState.tiles = shuffledEntries.map((entry, idx) => ({
+                id: `tile-${idx}-${Date.now()}`,
+                char: entry.char,
+                zhuyin: entry.zhuyin,
+                locked: false
+            }));
+
+            gameState.patternName = selectedMode.name;
+            gameState.solvedWords = [];
+            gameState.latestSolved = null;
+            gameState.lastFailedWord = '';
+            gameState.isChecking = false;
+            gameState.hintRevealed = false;
+
+            // 不預設格子數，清空動態作答區
+            gameState.slots = [];
+
+            // 重置 UI 狀態
+            document.getElementById('level-display').textContent = gameState.level;
+            const possibleCount = findAllPossibleWordsFromTiles(gameState.tiles, false).length;
+            const badgeEl = document.getElementById('pattern-badge');
+            badgeEl.textContent = `本關共 ${possibleCount} 組可合`;
+            badgeEl.title = gameState.patternName;
+            const nextBtn = document.getElementById('next-level-top-btn');
+            nextBtn.disabled = true;
+            nextBtn.classList.remove('next-level-flash');
+            document.getElementById('quick-add-row').classList.add('hidden');
+            document.getElementById('speak-btn').disabled = true;
+            document.getElementById('solved-list-wrapper').classList.add('hidden');
+            document.getElementById('sentence-box').innerHTML = `
+                <p class="ui-sans text-stone-400 text-center text-xs sm:text-sm">
+                    成功拼出任何合法語詞時，系統會自動在此產出完整例句！
+                </p>
+            `;
+            setFeedback('💡 準備好了！請把能組成語詞的字拖進空格裡。', 'neutral');
+
+            renderAll();
+        }
+
+        function proceedToNextLevel() {
+            if (gameState.solvedWords.length === 0) return;
+            playSound('pop');
+            generateNewLevel(true);
+        }
+
+        // ==========================================
+        // 7. 畫面渲染與操作邏輯
+        // ==========================================
+        function renderAll() {
+            const dragGhost = document.getElementById('drag-ghost');
+            if (dragGhost) dragGhost.classList.add('hidden');
+            const remainingPossible = findAllPossibleWordsFromTiles(gameState.tiles, false);
+            renderSourceTiles();
+            renderSlots();
+            updateProgressHeader(remainingPossible);
+        }
+
+        function updateProgressHeader(remainingPossible) {
+            document.getElementById('progress-count').textContent = `${gameState.solvedWords.length} 組`;
+            document.getElementById('score-display').textContent = gameState.score;
+
+            const hintEl = document.getElementById('available-lengths-hint');
+            const nextBtn = document.getElementById('next-level-top-btn');
+            if (remainingPossible.length > 0) {
+                const lens = [...new Set(remainingPossible.map(w => `${w.len}字詞`))].join('、');
+                hintEl.textContent = `🎯 場上還可合：${lens}`;
+                hintEl.className = "text-amber-900 bg-amber-100 border-2 border-amber-400 px-3 py-0.5 rounded-xl font-black text-sm sm:text-base shadow-sm";
+                nextBtn.classList.remove('next-level-flash');
+            } else {
+                hintEl.textContent = '✨ 場上語詞已全數找出！';
+                hintEl.className = "text-emerald-900 bg-emerald-100 border-2 border-emerald-400 px-3 py-0.5 rounded-xl font-black text-sm sm:text-base shadow-sm";
+                if (gameState.solvedWords.length > 0) {
+                    nextBtn.classList.add('next-level-flash');
+                }
+            }
+        }
+
+        function renderSourceTiles() {
+            const container = document.getElementById('source-tiles-grid');
+            container.innerHTML = '';
+
+            gameState.tiles.forEach(tile => {
+                const isInSlot = gameState.slots.includes(tile.id);
+                const btn = document.createElement('div');
+                btn.dataset.tileId = tile.id;
+
+                if (tile.locked) {
+                    btn.className = "h-14 sm:h-[58px] rounded-xl bg-emerald-100 border-2 border-emerald-400 flex flex-col items-center justify-center text-emerald-800 opacity-65 relative select-none";
+                    btn.innerHTML = `
+                        <span class="absolute top-0.5 right-1 text-[10px]">✅</span>
+                        ${gameState.showZhuyin ? `<span class="ui-sans text-[10px] font-bold text-emerald-700 leading-none mb-0.5">${tile.zhuyin}</span>` : ''}
+                        <span class="text-2xl font-black leading-none">${tile.char}</span>
+                    `;
+                } else if (isInSlot) {
+                    btn.className = "h-14 sm:h-[58px] rounded-xl bg-amber-100/50 border-2 border-dashed border-amber-400 flex flex-col items-center justify-center text-amber-400 select-none";
+                    btn.innerHTML = `
+                        <span class="text-xl font-black opacity-40">${tile.char}</span>
+                        <span class="ui-sans text-[9px] font-bold text-amber-600 mt-0.5">已放入</span>
+                    `;
+                } else {
+                    btn.className = "draggable-tile h-14 sm:h-[58px] rounded-xl bg-gradient-to-b from-amber-50 to-amber-200 hover:from-white hover:to-amber-100 border-2 border-b-[3px] border-amber-500 shadow-sm flex flex-col items-center justify-center text-stone-900 active:scale-95";
+                    btn.innerHTML = `
+                        ${gameState.showZhuyin ? `<span class="ui-sans text-[10px] font-bold text-amber-800 leading-none mb-0.5">${tile.zhuyin}</span>` : ''}
+                        <span class="text-2xl font-black leading-none">${tile.char}</span>
+                    `;
+                    attachTileInteractions(btn, tile);
+                }
+
+                container.appendChild(btn);
+            });
+        }
+
+        function renderSlots() {
+            const container = document.getElementById('slots-container');
+            container.innerHTML = '';
+
+            if (gameState.slots.length === 0) {
+                container.innerHTML = `
+                    <div class="ui-sans flex items-center gap-2 text-amber-600/80 font-bold text-xs sm:text-sm py-3 pointer-events-none">
+                        <span class="text-lg">📥</span>
+                        <span>請將左側國字拖拉至此，或直接點擊字卡加入</span>
+                    </div>
+                `;
+                return;
+            }
+
+            gameState.slots.forEach((tileId, i) => {
+                const tile = gameState.tiles.find(t => t.id === tileId);
+                if (!tile) return;
+
+                const slotEl = document.createElement('div');
+                slotEl.dataset.slotIndex = i;
+                slotEl.className = "drop-slot w-16 h-16 sm:w-[66px] sm:h-[66px] rounded-xl bg-amber-300 border-[3px] border-amber-600 shadow-sm flex flex-col items-center justify-center text-stone-900 cursor-pointer hover:bg-amber-200 active:scale-95 relative";
+                slotEl.innerHTML = `
+                    <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-stone-700 text-white ui-sans text-[10px] font-bold flex items-center justify-center shadow">✕</span>
+                    ${gameState.showZhuyin ? `<span class="ui-sans text-[10px] font-bold text-amber-900 leading-none mb-0.5">${tile.zhuyin}</span>` : ''}
+                    <span class="text-2xl sm:text-[26px] font-black leading-none">${tile.char}</span>
+                `;
+                slotEl.onclick = () => {
+                    if (gameState.isChecking) return;
+                    gameState.slots.splice(i, 1);
+                    document.getElementById('quick-add-row').classList.add('hidden');
+                    playSound('pop');
+                    renderAll();
+                    if (gameState.slots.length >= 2) {
+                        setTimeout(() => evaluateSlotsAutomatically(), 160);
+                    }
+                };
+
+                container.appendChild(slotEl);
+            });
+        }
+
+        function clearCurrentSlots() {
+            if (gameState.isChecking) return;
+            gameState.slots = [];
+            document.getElementById('quick-add-row').classList.add('hidden');
+            playSound('pop');
+            renderAll();
+        }
+
+        function placeTileIntoSlot(tileId) {
+            if (gameState.isChecking) return;
+            if (gameState.slots.includes(tileId)) return;
+
+            if (gameState.slots.length >= 4) {
+                gameState.slots[3] = tileId;
+            } else {
+                gameState.slots.push(tileId);
+            }
+
+            document.getElementById('quick-add-row').classList.add('hidden');
+            playSound('pop');
+            renderAll();
+
+            // 只要填入 2、3 或 4 個字，立即進行智慧自動判定
+            if (gameState.slots.length >= 2) {
+                setTimeout(() => evaluateSlotsAutomatically(), 180);
+            }
+        }
+
+        // ==========================================
+        // 8. 跨裝置 Pointer Events 觸控拖曳與點擊引擎
+        // ==========================================
+        function attachTileInteractions(el, tile) {
+            let startX = 0;
+            let startY = 0;
+            let isDragging = false;
+            const ghost = document.getElementById('drag-ghost');
+            const ghostZhuyin = document.getElementById('ghost-zhuyin');
+            const ghostChar = document.getElementById('ghost-char');
+
+            // 無障礙：支援鍵盤 Tab 聚焦與 Enter / 空白鍵放入
+            el.setAttribute('role', 'button');
+            el.tabIndex = 0;
+            el.setAttribute('aria-label', `國字 ${tile.char}`);
+            el.addEventListener('keydown', (ke) => {
+                if (ke.key === 'Enter' || ke.key === ' ') {
+                    ke.preventDefault();
+                    placeTileIntoSlot(tile.id);
+                }
+            });
+
+            el.addEventListener('pointerdown', (e) => {
+                if (gameState.isChecking || tile.locked) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+                startX = e.clientX;
+                startY = e.clientY;
+                isDragging = false;
+                el.setPointerCapture(e.pointerId);
+
+                const onPointerMove = (moveEvent) => {
+                    const dx = moveEvent.clientX - startX;
+                    const dy = moveEvent.clientY - startY;
+
+                    if (!isDragging && Math.hypot(dx, dy) > 8) {
+                        isDragging = true;
+                        el.style.opacity = '0.35';
+                        ghostZhuyin.textContent = gameState.showZhuyin ? tile.zhuyin : '';
+                        ghostChar.textContent = tile.char;
+                        ghost.classList.remove('hidden');
+                    }
+
+                    if (isDragging) {
+                        ghost.style.left = `${moveEvent.clientX}px`;
+                        ghost.style.top = `${moveEvent.clientY}px`;
+
+                        // 高亮目前手指/游標懸停的作答區
+                        const containerEl = document.getElementById('slots-container');
+                        const rect = containerEl.getBoundingClientRect();
+                        const pad = 16;
+                        const inside =
+                            moveEvent.clientX >= rect.left - pad &&
+                            moveEvent.clientX <= rect.right + pad &&
+                            moveEvent.clientY >= rect.top - pad &&
+                            moveEvent.clientY <= rect.bottom + pad;
+                        containerEl.classList.toggle('drag-over', inside);
+                    }
+                };
+
+                const onPointerUp = (upEvent) => {
+                    el.removeEventListener('pointermove', onPointerMove);
+                    el.removeEventListener('pointerup', onPointerUp);
+                    el.removeEventListener('pointercancel', onPointerUp);
+                    el.style.opacity = '1';
+                    ghost.classList.add('hidden');
+
+                    const containerEl = document.getElementById('slots-container');
+                    containerEl.classList.remove('drag-over');
+
+                    if (!isDragging) {
+                        // 輕點字卡直接依序填入作答區
+                        placeTileIntoSlot(tile.id);
+                    } else {
+                        // 拖曳放開時偵測是否落在作答區範圍內
+                        const containerRect = containerEl.getBoundingClientRect();
+                        const pad = 20;
+                        const droppedInArea =
+                            upEvent.clientX >= containerRect.left - pad &&
+                            upEvent.clientX <= containerRect.right + pad &&
+                            upEvent.clientY >= containerRect.top - pad &&
+                            upEvent.clientY <= containerRect.bottom + pad;
+
+                        if (droppedInArea) {
+                            placeTileIntoSlot(tile.id);
+                        }
+                    }
+                };
+
+                el.addEventListener('pointermove', onPointerMove);
+                el.addEventListener('pointerup', onPointerUp);
+                el.addEventListener('pointercancel', onPointerUp);
+            });
+        }
+
+        // ==========================================
+        // 9. 全字庫智慧自動比對判定（支援 2/3/4 字漸進偵測）
+        // ==========================================
+        let pendingJudgeTimer = null;
+
+        // 目前放入的字，是否還有機會接成更長的合法語詞（以場上未鎖定字卡為限）
+        function canExtendCurrent(chars) {
+            const need = {};
+            chars.forEach(c => { need[c] = (need[c] || 0) + 1; });
+            return findAllPossibleWordsFromTiles(gameState.tiles, false).some(w => {
+                if (w.len <= chars.length) return false;
+                const have = {};
+                Array.from(w.word).forEach(c => { have[c] = (have[c] || 0) + 1; });
+                return Object.keys(need).every(c => (have[c] || 0) >= need[c]);
+            });
+        }
+
+        // 目前填入的詞若是更長語詞的前綴，且剩餘字卡足以湊成該長詞，就回傳 true
+        function hasLongerCandidate(prefix) {
+            const free = gameState.tiles
+                .filter(t => !t.locked && !gameState.slots.includes(t.id))
+                .map(t => t.char);
+            for (const [w] of fullDictionaryMap) {
+                if (w.length > prefix.length && w.startsWith(prefix)) {
+                    const pool = [...free];
+                    const ok = Array.from(w.slice(prefix.length)).every(c => {
+                        const i = pool.indexOf(c);
+                        if (i < 0) return false;
+                        pool.splice(i, 1);
+                        return true;
+                    });
+                    if (ok) return true;
+                }
+            }
+            return false;
+        }
+
+        function evaluateSlotsAutomatically(force = false) {
+            clearTimeout(pendingJudgeTimer);
+            if (gameState.isChecking) return;
+
+            const count = gameState.slots.length;
+            if (count < 2) return;
+
+            const selectedTiles = gameState.slots.map(id => gameState.tiles.find(t => t.id === id));
+            const formedWord = selectedTiles.map(t => t.char).join('');
+            const slotEls = document.querySelectorAll('#slots-container .drop-slot');
+            const matchedWordObj = fullDictionaryMap.get(formedWord);
+
+            // 前綴已成詞、但還能拼更長的詞：稍等一下再判定，讓玩家有機會繼續放字
+            if (matchedWordObj && !force && count < 4 && hasLongerCandidate(formedWord)) {
+                setFeedback(`✨ 「${formedWord}」已是語詞！還能拼出更長的詞嗎？1.5 秒後自動確認…`, 'neutral');
+                const snapshot = gameState.slots.join(',');
+                pendingJudgeTimer = setTimeout(() => {
+                    if (gameState.slots.join(',') === snapshot) evaluateSlotsAutomatically(true);
+                }, 1500);
+                return;
+            }
+
+            if (matchedWordObj) {
+                // ✅ 2、3 或 4 字只要構成合法語詞，立刻判定成功！
+                gameState.isChecking = true;
+                playSound('success');
+                launchConfetti();
+                slotEls.forEach(el => el.classList.add('slot-correct'));
+
+                const points = matchedWordObj.len * 10;
+                gameState.score += points;
+                gameState.solvedWords.push(matchedWordObj);
+                gameState.latestSolved = matchedWordObj;
+                document.getElementById('quick-add-row').classList.add('hidden');
+                document.getElementById('next-level-top-btn').disabled = false;
+
+                // 若合出包含破音字的語詞，同步更新該字卡的讀音顯示（例如「長頸鹿」的「長」顯示為 ㄔㄤˊ）
+                const correctZhuyinArr = getWordZhuyinArray(formedWord);
+                selectedTiles.forEach((t, idx) => {
+                    if (t && correctZhuyinArr[idx]) {
+                        t.zhuyin = correctZhuyinArr[idx];
+                    }
+                });
+
+                setFeedback(`🎉 太棒了！成功合出「${formedWord}」（+${points} 分）！`, 'success');
+                displayWordSentence(matchedWordObj);
+
+                setTimeout(() => {
+                    selectedTiles.forEach(t => {
+                        if (t) t.locked = true;
+                    });
+                    gameState.slots = [];
+                    gameState.isChecking = false;
+
+                    const remaining = findAllPossibleWordsFromTiles(gameState.tiles, false);
+                    renderAll();
+
+                    if (remaining.length === 0) {
+                        setFeedback(`🏆 本關可合語詞已全數找出！請按上方「下一關 ➡️」繼續挑戰！`, 'success');
+                    }
+                }, 750);
+            } else if (count < 4) {
+                // ⏳ 尚未滿 4 字且目前 2 或 3 字未成詞：不判錯，提示可繼續加入第 3 或第 4 字
+                if (canExtendCurrent(selectedTiles.map(t => t.char))) {
+                    setFeedback(`🔍 「${formedWord}」還不是語詞，但這幾個字還能接成更長的詞，可繼續放入第 ${count + 1} 個字（或點字卡退回）`, 'neutral');
+                } else {
+                    setFeedback(`🔍 「${formedWord}」不是本關認得的語詞，請點字卡退回重排。若確定是正確語詞，可用上方「➕ 詞庫」收錄`, 'neutral');
+                }
+            } else {
+                // ❌ 已填滿 4 字仍無法組成合法語詞：觸發紅色搖晃錯誤並自動退回
+                gameState.isChecking = true;
+                playSound('error');
+                slotEls.forEach(el => el.classList.add('slot-wrong'));
+                gameState.lastFailedWord = formedWord;
+
+                setFeedback(`❌ 「${formedWord}」不是正確的語詞，字卡已退回，再試試看！`, 'error');
+                document.getElementById('quick-add-row').classList.remove('hidden');
+
+                setTimeout(() => {
+                    gameState.slots = [];
+                    gameState.isChecking = false;
+                    renderAll();
+                }, 650);
+            }
+        }
+
+        function setFeedback(message, status) {
+            const banner = document.getElementById('feedback-banner');
+            banner.innerHTML = message;
+
+            if (status === 'success') {
+                banner.className = "min-h-[42px] rounded-xl px-3 py-1.5 flex items-center justify-center text-center transition-all duration-300 bg-emerald-500 border-2 border-emerald-700 text-white ui-sans font-black text-xs sm:text-sm shadow";
+            } else if (status === 'error') {
+                banner.className = "min-h-[42px] rounded-xl px-3 py-1.5 flex items-center justify-center text-center transition-all duration-300 bg-red-600 border-2 border-red-800 text-white ui-sans font-black text-xs sm:text-sm shadow";
+            } else {
+                banner.className = "min-h-[42px] rounded-xl px-3 py-1.5 flex items-center justify-center text-center transition-all duration-300 bg-stone-100 border border-stone-200 text-stone-700 ui-sans font-bold text-xs sm:text-sm";
+            }
+        }
+
+        function displayWordSentence(wordObj) {
+            const box = document.getElementById('sentence-box');
+            const speakBtn = document.getElementById('speak-btn');
+            speakBtn.disabled = false;
+
+            const highlightedSentence = escapeHtml(wordObj.sentence).replace(
+                wordObj.word,
+                `<span class="bg-amber-200 text-orange-900 font-black px-1 rounded border-b-2 border-orange-500 mx-0.5">${wordObj.word}</span>`
+            );
+            const zhuyinStr = wordObj.zhuyin.filter(Boolean).join('　');
+
+            box.innerHTML = `
+                <div class="flex flex-wrap items-baseline gap-2 mb-1 pb-1 border-b border-emerald-200/80">
+                    <span class="text-lg sm:text-xl font-black text-emerald-900 tracking-wider">${wordObj.word}</span>
+                    ${gameState.showZhuyin && zhuyinStr ? `<span class="ui-sans text-xs font-bold text-emerald-700 bg-white px-2 rounded-full border border-emerald-200">${zhuyinStr}</span>` : ''}
+                    <span class="ui-sans text-[10px] font-bold text-white bg-emerald-600 px-1.5 py-0.5 rounded ml-auto">自動產出例句</span>
+                </div>
+                <p class="text-sm sm:text-base leading-snug text-stone-800 font-bold">
+                    「${highlightedSentence}」
+                </p>
+            `;
+
+            const wrapper = document.getElementById('solved-list-wrapper');
+            const chips = document.getElementById('solved-chips');
+            wrapper.classList.remove('hidden');
+            chips.innerHTML = '';
+
+            gameState.solvedWords.forEach(item => {
+                const chip = document.createElement('button');
+                chip.className = "ui-sans bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-400 px-2 py-0.5 rounded-full text-xs font-black transition flex items-center gap-1";
+                chip.innerHTML = `<span>✅ ${item.word}</span>`;
+                chip.onclick = () => {
+                    gameState.latestSolved = item;
+                    displayWordSentence(item);
+                    speakLatestSentence();
+                };
+                chips.appendChild(chip);
+            });
+        }
+
+        // ==========================================
+        // 10. 輔助功能（注音開關、提示視窗、補充詞庫）
+        // ==========================================
+        function toggleZhuyin() {
+            gameState.showZhuyin = !gameState.showZhuyin;
+            document.getElementById('zhuyin-status').textContent = gameState.showZhuyin ? '開' : '關';
+            playSound('pop');
+            renderAll();
+            if (gameState.latestSolved) {
+                displayWordSentence(gameState.latestSolved);
+            }
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            document.getElementById('sound-icon').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        }
+
+        function openHintModal() {
+            renderHintModalContent();
+            const modal = document.getElementById('hint-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function renderHintModalContent() {
+            const listEl = document.getElementById('hint-word-list');
+            const revealBtn = document.getElementById('reveal-answers-btn');
+            const solvedSet = new Set(gameState.solvedWords.map(w => w.word));
+            // 只列出「已解開」或「目前未鎖定字卡仍可組成」的語詞，避免列出已拼不出的詞
+            const formableNow = new Set(findAllPossibleWordsFromTiles(gameState.tiles, false).map(w => w.word));
+            const allPossible = findAllPossibleWordsFromTiles(gameState.tiles, true)
+                .filter(w => solvedSet.has(w.word) || formableNow.has(w.word));
+
+            if (allPossible.length === 0) {
+                listEl.innerHTML = '<span class="text-xs text-stone-500">目前無可合語詞，請點擊「🔄 換題」。</span>';
+                revealBtn.classList.add('hidden');
+                return;
+            }
+
+            const hasUnsolved = allPossible.some(w => !solvedSet.has(w.word));
+            if (gameState.hintRevealed || !hasUnsolved) {
+                revealBtn.classList.add('hidden');
+            } else {
+                revealBtn.classList.remove('hidden');
+            }
+
+            listEl.innerHTML = allPossible.map(w => {
+                const isSolved = solvedSet.has(w.word);
+                if (isSolved) {
+                    return `<span class="px-2.5 py-1 rounded-lg bg-emerald-200 text-emerald-900 border border-emerald-400 font-black text-xs">✅ ${w.word}（${w.len}字）</span>`;
+                }
+                if (gameState.hintRevealed) {
+                    const zhuyinStr = w.zhuyin.filter(Boolean).join(' ');
+                    return `<button data-hint-word="${w.word}" class="px-2.5 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 text-orange-950 border-2 border-orange-400 font-black text-xs transition flex items-center gap-1 shadow-sm" title="點擊自動填入作答區">
+                        <span>🔑 ${w.word}</span>
+                        ${gameState.showZhuyin && zhuyinStr ? `<span class="text-[10px] font-bold text-orange-700">(${zhuyinStr})</span>` : ''}
+                        <span class="text-[10px] bg-orange-500 text-white px-1 rounded ml-0.5">填入</span>
+                    </button>`;
+                }
+                // 未揭曉完整解答前，顯示首字提示與字數
+                const firstChar = Array.from(w.word)[0];
+                const masks = '◯'.repeat(w.len - 1);
+                return `<span class="px-2.5 py-1 rounded-lg bg-white text-amber-900 border border-amber-300 font-bold text-xs">💡 ${firstChar}${masks}（${w.len}字詞）</span>`;
+            }).join('');
+            listEl.querySelectorAll('[data-hint-word]').forEach(b => {
+                b.onclick = () => applyAnswerFromHint(b.dataset.hintWord);
+            });
+        }
+
+        function revealAllHintAnswers() {
+            gameState.hintRevealed = true;
+            playSound('pop');
+            renderHintModalContent();
+        }
+
+        function applyAnswerFromHint(wordStr) {
+            if (gameState.isChecking) return;
+            const chars = Array.from(wordStr);
+            const selectedIds = [];
+
+            for (const ch of chars) {
+                const foundTile = gameState.tiles.find(
+                    t => !t.locked && t.char === ch && !selectedIds.includes(t.id)
+                );
+                if (!foundTile) {
+                    closeModal('hint-modal');
+                    setFeedback(`⚠️ 組成「${wordStr}」所需的字卡已被其他語詞鎖定囉！`, 'neutral');
+                    return;
+                }
+                selectedIds.push(foundTile.id);
+            }
+
+            closeModal('hint-modal');
+            gameState.slots = selectedIds;
+            renderAll();
+            setTimeout(() => evaluateSlotsAutomatically(true), 180);
+        }
+
+        function openCustomWordModal(prefillWord = '') {
+            document.getElementById('custom-word-input').value = prefillWord;
+            document.getElementById('custom-sentence-input').value = '';
+            document.getElementById('custom-word-msg').textContent = '';
+            const modal = document.getElementById('custom-word-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function quickAddLastFailedWord() {
+            if (!gameState.lastFailedWord) return;
+            openCustomWordModal(gameState.lastFailedWord);
+        }
+
+        function saveCustomWord() {
+            const rawWord = document.getElementById('custom-word-input').value.trim();
+            const rawSentence = document.getElementById('custom-sentence-input').value.trim();
+            const msgEl = document.getElementById('custom-word-msg');
+
+            if (!isValidWordStr(rawWord)) {
+                msgEl.className = 'text-xs font-bold text-red-600 min-h-[18px]';
+                msgEl.textContent = '⚠️ 請輸入 2 至 4 個中文字！';
+                return;
+            }
+
+            if (rawSentence && !rawSentence.includes(rawWord)) {
+                msgEl.className = 'text-xs font-bold text-red-600 min-h-[18px]';
+                msgEl.textContent = '⚠️ 例句中需要包含該語詞！';
+                return;
+            }
+
+            const sentence = rawSentence || generateAutoSentence(rawWord);
+
+            try {
+                const saved = JSON.parse(localStorage.getItem(CUSTOM_WORDS_STORAGE_KEY) || '[]');
+                const filtered = Array.isArray(saved) ? saved.filter(item => item.word !== rawWord) : [];
+                filtered.push({ word: rawWord, sentence });
+                localStorage.setItem(CUSTOM_WORDS_STORAGE_KEY, JSON.stringify(filtered));
+            } catch (e) {
+                console.warn('儲存自訂詞庫失敗:', e);
+            }
+
+            rebuildFullDictionary();
+            renderAll();
+
+            msgEl.className = 'text-xs font-bold text-emerald-700 min-h-[18px]';
+            msgEl.textContent = `✅ 已收錄「${rawWord}」！重新拼一次就會通過囉！`;
+            document.getElementById('quick-add-row').classList.add('hidden');
+            playSound('success');
+
+            setTimeout(() => {
+                closeModal('custom-word-modal');
+            }, 650);
+        }
+
+        // ==========================================
+        // 11. 網頁載入初始化
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            rebuildFullDictionary();
+            generateNewLevel(false);
+        });
+    </script>
+</body>
+</html>
