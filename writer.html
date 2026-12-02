@@ -125,7 +125,7 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold text-ink-main tracking-tight">小作家短文批改與美句工坊</h1>
-          <p class="text-xs sm:text-sm text-ink-muted">iPad 寫作練習・1000 題生活題庫・錯字用語組句批改・美句升級</p>
+          <p class="text-xs sm:text-sm text-ink-muted">iPad 寫作練習・寫景・寫物・寫人・寫事 千題題庫・錯字用語組句批改・美句升級</p>
         </div>
       </div>
 
@@ -171,16 +171,16 @@
   <!-- 主內容區 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
 
-    <!-- 區塊一：隨機生活題目產生器（內建 1000 題 + 自訂命題） -->
+    <!-- 區塊一：隨機生活題目產生器（內建千題題庫 + 自訂命題） -->
     <section aria-labelledby="promptHeading" class="bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="space-y-2 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span id="promptCategoryTag" class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-200">
-              校園生活
+              寫景
             </span>
             <span id="promptIndexTag" class="text-xs sm:text-sm text-ink-muted font-medium">
-              題庫編號 #1 / 1000（國語日報生活取材）
+              小學生生活作文題庫
             </span>
           </div>
           <div class="flex items-start gap-2.5 pt-1">
@@ -202,15 +202,11 @@
               id="categoryFilter"
               class="touch-btn flex-1 sm:w-44 px-3.5 py-2 rounded-xl bg-paper-warm border border-amber-300 text-ink-main font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
             >
-              <option value="ALL">全部類別（1000 題）</option>
-              <option value="校園生活">校園生活</option>
-              <option value="大自然">大自然</option>
-              <option value="家庭日常">家庭日常</option>
-              <option value="美食記憶">美食記憶</option>
-              <option value="動物觀察">動物觀察</option>
-              <option value="運動遊戲">運動遊戲</option>
-              <option value="心情成長">心情成長</option>
-              <option value="節日旅行">節日旅行</option>
+              <option value="ALL">全部類型</option>
+              <option value="寫景">寫景（風景、場所）</option>
+              <option value="寫物">寫物（東西、食物、動植物）</option>
+              <option value="寫人">寫人（家人、老師、朋友）</option>
+              <option value="寫事">寫事（做過的事、節日）</option>
             </select>
 
             <button
@@ -562,284 +558,99 @@
   <script>
     /**
      * =========================================================================
-     * 1. 內建 1000 個不重複小學生生活短文題庫（取材自《國語日報》與國小生活題材）
+     * 1. 內建小學生生活短文題庫（寫景、寫物、寫人、寫事，由家庭到學校、社區與外地）
      * =========================================================================
      */
-    const PROMPT_CATEGORIES = [
-      '校園生活',
-      '大自然',
-      '家庭日常',
-      '美食記憶',
-      '動物觀察',
-      '運動遊戲',
-      '心情成長',
-      '節日旅行'
-    ];
+    const PROMPT_CATEGORIES = ['寫景', '寫物', '寫人', '寫事'];
 
-    // 精選經典題目（前段確保有代表性且不重複，後續由結構化模板與詞庫組合補齊至剛好 1000 題）
-    const SEED_PROMPTS = [
-      { category: '校園生活', title: '下課十分鐘的快樂時光', hint: '寫出鐘聲響起時的心情，以及你和同學做了什麼有趣的活動。' },
-      { category: '大自然', title: '放學路上的一場午後陣雨', hint: '描寫烏雲、雨聲、雨味，還有大家躲雨或撐傘的樣子。' },
-      { category: '家庭日常', title: '和阿公阿嬤一起包水餃', hint: '寫出揉麵團、包餡料的動作，以及全家人聊天的溫馨氣氛。' },
-      { category: '美食記憶', title: '咬下第一口熱騰騰的蔥抓餅', hint: '運用視覺、嗅覺、味覺與觸覺，寫出煎餅的香氣與口感。' },
-      { category: '動物觀察', title: '校園裡的小麻雀跳恰恰', hint: '觀察小麻雀跳躍、覓食或理毛的模樣，猜猜牠在想什麼。' },
-      { category: '運動遊戲', title: '操場上的接力賽跑', hint: '寫出交接棒的緊張感、加油聲，以及跑完後的感受。' },
-      { category: '心情成長', title: '第一次上臺朗讀的經驗', hint: '從一開始的緊張、心跳加快，到後來順利念完的成就感。' },
-      { category: '節日旅行', title: '夜晚逛夜市的美好記憶', hint: '寫出燈火通明的街道、攤位叫賣聲和令你難忘的小吃。' },
-      { category: '校園生活', title: '圖書館裡的一角', hint: '描寫安靜的閱讀環境，以及你翻開喜歡的故事書時的想像。' },
-      { category: '大自然', title: '秋天樹葉悄悄變了顏色', hint: '觀察黃葉、紅葉與落葉飄落的樣子，感受秋天的氣息。' },
-      { category: '家庭日常', title: '停電的那一個晚上', hint: '沒有電視和電燈時，家人點起手電筒或蠟燭做了什麼事？' },
-      { category: '美食記憶', title: '媽媽煮的愛心番茄炒蛋', hint: '寫出金黃炒蛋與紅通通番茄的顏色、香氣，還有家的味道。' },
-      { category: '動物觀察', title: '陽臺上的小蝸牛慢慢爬', hint: '仔細觀察蝸牛伸出觸角、留下銀色痕跡的樣子與速度。' },
-      { category: '運動遊戲', title: '學會騎兩輪腳踏車的那一天', hint: '寫出跌倒、害怕到抓穩龍頭、向前騎行的心情轉折。' },
-      { category: '心情成長', title: '向好朋友說一聲「對不起」', hint: '寫出誤會或爭吵發生的原因，以及道歉後心裡放下的石頭。' },
-      { category: '節日旅行', title: '去海邊看浪花拍打沙灘', hint: '聽聽海浪聲、看看貝殼與浪花，寫出吹海風的感覺。' }
-    ];
+    // 題目依「寫景、寫物、寫人、寫事」分類，再依生活場域（家庭、學校、社區、外地…）整理。
+    // 每個題目以空白分隔，題目都很短，適合小學生從身邊的人事物開始練習。
+    const TOPIC_BANK = {
+      '寫景': {
+        '家庭': '客廳 臥室 廚房 陽台 浴室 書房 餐桌旁 窗外 屋頂 樓梯間 院子 車庫 頂樓 門口 玄關 儲藏室 我的房間 陽台上的花 窗邊的風景 家裡的夜晚 家裡的早晨 下雨天的家 停電的夜晚 新家 外婆家的院子 阿公家的庭院 老家的三合院 家裡的小角落 睡前的房間 週末的客廳 廚房的早晨 全家人的餐桌 屋簷下 巷子裡的老家 陽光灑進房間 夜裡的客廳',
+        '學校': '校門口 操場 教室 走廊 圖書館 福利社 穿堂 司令台 花圃 校園一角 樓梯口 保健室 音樂教室 電腦教室 午休的教室 下課的操場 放學的校門口 升旗台 遊戲場 沙坑 大榕樹下 校園的早晨 校園的黃昏 雨中的校園 下課十分鐘 下雨天的操場 安靜的圖書館 運動會的操場 打掃時間的走廊 學校後門 學校的花園 校園的秋天 校園的春天 美術教室 科學教室 籃球場 游泳池 體育館 禮堂 開學日的校園 畢業典禮的禮堂 我們的教室 校園的角落 空無一人的教室',
+        '社區': '公園 市場 夜市 早餐店 便利商店 公車站 馬路口 小巷子 騎樓 廟口 河堤 菜園 巷口 文具店 書店 診所門口 郵局 麵包店 水果攤 社區中庭 大樓電梯 社區籃球場 公園的涼亭 傍晚的公園 清晨的市場 熱鬧的夜市 下雨的街道 紅綠燈前 天橋 火車站 十字路口 運動公園 鄰居的院子 老街 小吃店 車站前 河邊散步道 我家附近的小路 回家的路 上學的路 放學的路 我家的社區 我們的城市 家鄉的風景 街角的小店 夜晚的街燈 過年的街景 校門口的早餐店 假日的公園 小鎮的清晨',
+        '外地': '海邊 山上 森林 田野 溪邊 湖畔 瀑布 沙灘 港口 漁港 農場 牧場 動物園 植物園 博物館 古蹟 夜景 日出 日落 彩虹 星空 月亮 雨後 大雨 颱風天 霧 雪景 春天 夏天 秋天 冬天 池塘 草原 花海 稻田 果園 竹林 山路 隧道 橋 海邊的夕陽 山上的清晨 露營的夜晚 遊樂園 水族館 科學館 公路旁 火車窗外 飛機窗外 微風 晚霞 烏雲 閃電 落葉 雨滴 朝霞 雲朵 星星 銀河 滿月 小河 流水 草地 樹林 荷花池 向日葵田 楓葉 櫻花 油菜花 螢火蟲 湖面 海浪 礁石 鹽田 晨霧 中秋的夜晚 元宵的燈會 廟會 旅行中的風景 鄉下的夜晚 山間小路 外婆家的田野 夕陽下的海'
+      },
+      '寫物': {
+        '家庭': '冰箱 電視 電風扇 冷氣 洗衣機 微波爐 電鍋 熱水壺 檯燈 時鐘 鬧鐘 鏡子 沙發 餐桌 椅子 書桌 衣櫃 棉被 枕頭 雨傘 拖鞋 牙刷 毛巾 肥皂 水龍頭 掃把 拖把 垃圾桶 窗簾 地毯 鑰匙 手機 電話 遙控器 電燈 吹風機 筷子 湯匙 碗 盤子 杯子 水壺 鍋子 菜刀 砧板 保溫瓶 便當盒 存錢筒 相簿 相機 玩具熊 積木 拼圖 玩具車 洋娃娃 撲克牌 風箏 溜溜球 彈珠 氣球 日曆 掛畫 花瓶 盆栽 魚缸 書架 衣架 雨鞋 外套 帽子 襪子 圍巾 手套 運動鞋 我最喜歡的玩具 我的寶貝 一件舊衣服 一張老照片 一本日記 洗衣精 烤箱 吸塵器 電鍋裡的飯 鞋櫃 床',
+        '學校': '鉛筆 橡皮擦 原子筆 鉛筆盒 尺 圓規 剪刀 膠水 膠帶 彩色筆 蠟筆 水彩 畫筆 調色盤 課本 作業簿 聯絡簿 字典 故事書 漫畫書 筆記本 書籤 黑板 粉筆 板擦 白板 投影機 課桌椅 講桌 掃具 餐盒 制服 名牌 直笛 鐘聲 書包 抽屜 資源回收桶 布告欄 獎狀 獎盃 跳繩 籃球 足球 羽毛球拍 桌球 排球 躲避球 呼拉圈 單槓 溜滑梯 蹺蹺板 盪鞦韆 旗桿 校旗 地球儀 放大鏡 顯微鏡 計算機 電腦 平板 鍵盤 滑鼠 成績單 考卷 便條紙 修正帶 削鉛筆機 直尺 三角板 量角器 墨水 毛筆 硯台 圖畫紙 摺紙 書本 圖書卡 班級日記 我的書包 我的鉛筆盒 一枝壞掉的筆',
+        '社區': '腳踏車 公車 捷運 火車 汽車 機車 計程車 紅綠燈 路燈 郵筒 公共電話 垃圾車 救護車 消防車 電線桿 招牌 風車 燈籠 煙火 風鈴 招財貓 搖搖椅 長椅 涼亭 噴水池 鞦韆 溜滑梯 垃圾分類箱 腳踏車鈴 紅磚牆 老房子 老井 石獅子 廟裡的香爐 公園的大樹 巷口的路燈 斑馬線 安全帽 信箱',
+        '外地': '紀念品 明信片 行李箱 背包 帳篷 睡袋 手電筒 望遠鏡 地圖 指南針 貝殼 石頭 樹葉 種子 松果 羽毛 花瓣 雨衣 太陽眼鏡 泳圈 沙灘球 遮陽帽 紅包 春聯 粽子 月餅 湯圓 年糕 糖果 燈籠 天燈 竹筒 風箏線 相機 照片 旅行日記 護照 船 帆船 熱氣球 火車票 車票',
+        '食物': '蛋餅 包子 饅頭 麵包 牛奶 豆漿 蘋果 香蕉 西瓜 芒果 橘子 葡萄 草莓 番茄 玉米 地瓜 馬鈴薯 白飯 麵條 餃子 滷肉飯 水煮蛋 雞腿 青菜 豆腐 布丁 冰棒 冰淇淋 餅乾 巧克力 果汁 肉圓 臭豆腐 碗粿 豆花 粥 湯麵 便當 三明治 蔥油餅 小籠包 珍珠奶茶 烤玉米 蚵仔煎 蛋糕 西瓜汁 檸檬 柳丁 芭樂 蓮霧 鳳梨 柚子 荔枝',
+        '動植物': '小狗 小貓 金魚 烏龜 小鳥 螞蟻 蝴蝶 蝸牛 麻雀 鴿子 青蛙 蜻蜓 蜜蜂 兔子 倉鼠 松鼠 公雞 小雞 鴨子 白鷺鷥 蟬 蟋蟀 毛毛蟲 蚯蚓 蜘蛛 鯨魚 海龜 企鵝 大象 長頸鹿 貓頭鷹 玫瑰花 向日葵 榕樹 木棉花 仙人掌 含羞草 竹子 荷花 菊花 櫻花樹 鳳凰木 蒲公英 野草 稻穗 豆芽 小番茄 九重葛 蘭花 桂花 茉莉花 小盆栽 一棵老樹 一朵小花 一片葉子 一顆種子'
+      },
+      '寫人': {
+        '家人': '爸爸 媽媽 哥哥 姊姊 弟弟 妹妹 爺爺 奶奶 外公 外婆 阿公 阿嬤 叔叔 阿姨 舅舅 姑姑 伯父 堂哥 表姊 表弟 堂妹 表哥 我的家人 我的爸爸 我的媽媽 我的哥哥 我的姊姊 我的弟弟 我的妹妹 我的奶奶 我的外婆 我的阿公 我最愛的人 家裡的小霸王 愛哭的弟弟 愛笑的妹妹 嘮叨的媽媽 幽默的爸爸 慈祥的阿嬤 勤勞的爸爸 辛苦的媽媽 家裡的大廚師 我的小表弟 愛運動的叔叔 溫柔的阿姨 我的親戚 遠房親戚 表兄弟姊妹 我們一家人 全家福 我的祖父母',
+        '學校': '我的老師 級任老師 導師 數學老師 英語老師 體育老師 音樂老師 美術老師 自然老師 校長 警衛伯伯 護士阿姨 愛心媽媽 午餐阿姨 志工爺爺 路隊長 班長 小老師 風紀股長 衛生股長 我的同學 我的同桌 我的前座 我的後座 愛畫畫的同學 愛看書的同學 運動健將 開心果 愛哭的同學 害羞的同學 轉學生 新同學 調皮的男生 細心的女生 我最佩服的人 我的偶像 愛幫忙的同學 愛說笑話的同學 值日生 我心中的好老師 嚴格的老師 溫柔的老師 幽默的老師 愛笑的老師 我最難忘的老師 我的小老師 班上的小天才 班上的小調皮',
+        '朋友': '好朋友 最好的朋友 童年玩伴 筆友 兒時朋友 鄰家玩伴 夏令營的朋友 補習班同學 才藝班老師 游泳教練 鋼琴老師 書法老師 我的朋友 我的好同學 新朋友 老朋友 愛生氣的朋友 愛笑的朋友 能幫助我的朋友 我最想念的朋友 我想交的朋友 一位特別的朋友 吵架的朋友 和好的朋友 陌生的小朋友 籃球隊的隊友 安親班的朋友',
+        '社區': '鄰居 隔壁的阿姨 對面的爺爺 賣菜的阿姨 早餐店老闆 麵包店老闆 郵差 警察 消防員 醫生 護理師 司機 計程車司機 清潔隊員 志工 交通導護 賣冰的叔叔 夜市老闆 文具店老闆 理髮師 裁縫師 廚師 農夫 漁夫 快遞員 送報伯伯 修理師傅 公車司機 老闆娘 菜市場的攤販 巷口的老爺爺 街頭藝人 鄰居的小孩 住在樓上的朋友 一位陌生人 一位好心人 牙醫 圖書館阿姨 管理員 加油站叔叔',
+        '外地': '導遊 登山嚮導 旅途中遇見的人 民宿老闆 外國朋友 搭車時遇到的人 露營區的叔叔 海邊的救生員 動物園的管理員 博物館的解說員 賣紀念品的老奶奶 遊客 同行的旅伴 小導遊',
+        '自己': '我自己 我的優點 我的缺點 我的樣子 我的個性 我的興趣 我的夢想 我最想感謝的人 我敬佩的人 我想成為的人 長大後的我 十年後的我 小時候的我 我的好習慣 我的壞習慣 鏡子裡的我 我的名字 我的特色 我的小祕密 我最大的優點'
+      },
+      '寫事': {
+        '家庭': '洗碗 掃地 拖地 倒垃圾 洗衣服 曬衣服 摺衣服 整理房間 煮飯 煎蛋 做早餐 包水餃 擺碗筷 澆花 種花 種菜 養魚 養狗 餵小貓 遛狗 做蛋糕 陪奶奶聊天 幫媽媽買菜 全家吃晚餐 全家看電影 全家出遊 全家露營 看家 一個人在家 和爸爸下棋 和弟弟吵架 幫弟弟洗澡 教妹妹寫功課 寫功課 打翻牛奶 打破碗 弄丟鑰匙 生病了 發燒 看醫生 打針 睡不著的夜晚 做惡夢 賴床 搬家 大掃除 過生日 收壓歲錢 領零用錢 存錢 學做菜 洗澡 刷牙 修玩具 組裝模型 幫忙家事 和家人聊天 全家人的早晨 睡前故事 玩桌遊 看電視 煮泡麵 切水果 洗澡時唱歌 養蠶寶寶 照顧弟弟',
+        '學校': '上學 放學 下課後 放學後 早自習 升旗 做早操 舉手發言 回答問題 考試 默寫 背課文 寫作文 交作業 忘記帶作業 被老師稱讚 被老師罵 打掃 擦窗戶 倒廚餘 吃營養午餐 午睡 下課玩遊戲 跳大繩 打躲避球 運動會 校慶 園遊會 畢業典禮 開學日 第一次上臺 演講比賽 朗讀比賽 合唱比賽 校外教學 戶外教學 畢業旅行 參觀博物館 校園寫生 科學實驗 栽種植物 分組討論 借書 還書 選班長 換座位 抽籤 值日 排路隊 走路上學 搭公車上學 遲到 迷路 掉了東西 撿到錢 交新朋友 和好 吵架 被誤會 幫助同學 同學生日 交換禮物 玩課間遊戲 上美勞課 上體育課 上電腦課 學直笛 學英語 打掃廁所 搬桌椅 傳紙條 抄聯絡簿 領書本 發考卷 拿獎狀 站出來說真話',
+        '社區': '逛市場 買早餐 去書店 去郵局 去圖書館 去公園玩 逛夜市 看牙醫 剪頭髮 買文具 買菜 幫忙跑腿 過馬路 搭公車 搭捷運 騎腳踏車 學騎腳踏車 迷路了 遇到下雨 躲雨 淋雨 遇見流浪狗 撿垃圾 做資源回收 參加社區活動 參加淨灘 參加路跑 看廟會 看煙火 放風箏 野餐 烤肉 釣魚 抓蝌蚪 捉蟋蟀 採水果 撿落葉 跟媽媽去逛街 到便利商店買東西 幫鄰居的忙 公園裡玩耍 暑假去游泳',
+        '外地與節日': '旅行 搭飛機 搭火車 搭高鐵 住民宿 露營 爬山 看日出 看海 玩水 游泳 賞花 賞鳥 賞月 賞螢火蟲 參觀動物園 參觀工廠 採草莓 採茶 做陶 做風箏 泡溫泉 騎馬 坐船 看表演 看電影 看球賽 回鄉下 回外婆家 拜訪親戚 過年 除夕 初一 元宵節 清明節 端午節 中秋節 重陽節 冬至 聖誕節 暑假 寒假 新年新希望 兒童節 母親節 父親節 教師節 跨年 放鞭炮 包粽子 吃月餅 搓湯圓 掃墓 發紅包 逛老街 去海邊玩 去爬山 住外婆家',
+        '成長心情': '快樂的一天 難忘的一天 最開心的一天 最難過的一天 緊張的一刻 我的第一次 第一次搭車 第一次煮飯 第一次住外面 一次難忘的經驗 一件小事 一次失敗 一次成功 一次勇敢 一次後悔 一次感動 一次誤會 一次道歉 一次幫助 一次比賽 一次旅行 一個祕密 一個願望 一個夢 我的願望 我的煩惱 我的新年願望 我的暑假 我的週末 我的一天 我的假日 我的生日 我的心願 一個好習慣 一場大雨 一次意外 一件開心的事 一件傷心的事 一件趣事 一件糗事 一件感恩的事 生氣的時候 高興的時候 害怕的時候 感動的時候 想家的時候 說謊的後果 學會的一件事 認錯 努力的結果 堅持到底 助人為快樂之本'
+      }
+    };
 
-    const CATEGORY_TEMPLATES = {
-      '校園生活': [
-        {
-          tpl: '{time}在{place}，我和同學一起{action}，{feeling}。',
-          hint: '試著寫出教室或操場的細節，以及你和同學互動的對話或表情。'
-        },
-        {
-          tpl: '這學期最讓我難忘的{subject}課——{topic}',
-          hint: '回想老師出的任務或有趣的活動，寫出你學到了什麼新東西。'
-        },
-        {
-          tpl: '當{event}發生時，全班的反應真有趣',
-          hint: '描寫同學們驚訝、大笑或專注的神情，讓文章像一幅畫。'
-        }
+    const TYPE_HINTS = {
+      '寫景': [
+        '先想想你站在哪裡，再依序寫出看到的顏色、聽到的聲音和聞到的味道。',
+        '可以按照「由遠到近」或「由上到下」的順序來寫，讓畫面一層一層出現。',
+        '寫完景色後，別忘了加上一句你的感受，讓風景有了心情。'
       ],
-      '大自然': [
-        {
-          tpl: '{season}的{naturePlace}，{natureScene}',
-          hint: '用眼睛看顏色與形狀，用耳朵聽聲音，感受大自然的變化。'
-        },
-        {
-          tpl: '抬頭看看天空的{skyThing}，像{metaphor}',
-          hint: '發揮想像力，把雲朵、太陽、星星或彩虹比喻成熟悉的事物。'
-        },
-        {
-          tpl: '走進{naturePlace}，遇見{natureDetail}',
-          hint: '寫出微風、陽光或植物帶給你的舒服感受與觀察發現。'
-        }
+      '寫物': [
+        '先寫它的外形、顏色、大小與材質，再寫它有什麼用處。',
+        '想想它和你之間有什麼故事，為什麼你喜歡它或想念它。',
+        '試著用「像」把它比喻成別的東西，讓讀的人更容易想像。'
       ],
-      '家庭日常': [
-        {
-          tpl: '假日午後，我和{familyMember}一起{familyAction}',
-          hint: '寫出家人相處的默契、笑聲，或是你幫家人分擔家務的心情。'
-        },
-        {
-          tpl: '家裡最溫暖的時刻——{familyMoment}',
-          hint: '捕捉一個小小的日常畫面，例如一起吃晚餐、聊天或整理房間。'
-        },
-        {
-          tpl: '跟{familyMember}學做一件小事：{familySkill}',
-          hint: '寫出剛開始不會做的笨拙，到後來慢慢上手的開心。'
-        }
+      '寫人': [
+        '先寫他的外表和穿著，再寫他的個性、習慣和說話的樣子。',
+        '挑一件最能表現他特點的小事，把經過仔細寫出來。',
+        '寫完事情後，說說你對他的感覺，是敬佩、感謝還是想念？'
       ],
-      '美食記憶': [
-        {
-          tpl: '香噴噴的{food}，讓我{foodFeeling}',
-          hint: '寫出食物的顏色、熱氣、味道與咬下去的口感，別忘了加上心情。'
-        },
-        {
-          tpl: '最難忘的一道點心——{snack}',
-          hint: '想想是在什麼時候、和誰一起吃的，這道點心為什麼特別？'
-        },
-        {
-          tpl: '廚房裡的美味魔法：{cookingScene}',
-          hint: '描寫食材下鍋、香氣飄散的過程，讓人看了也想流口水。'
-        }
-      ],
-      '動物觀察': [
-        {
-          tpl: '偷偷觀察{animal}：牠正在{animalAction}',
-          hint: '保持安靜仔細看，寫出小動物的動作、身體特徵與可愛之處。'
-        },
-        {
-          tpl: '如果我變成一隻{animal}，我最想{animalWish}',
-          hint: '想像小動物的世界有多奇妙，寫出你想去哪裡或想做什麼。'
-        },
-        {
-          tpl: '在{animalPlace}遇見{animal}的奇妙經驗',
-          hint: '寫出第一次看到牠的驚喜，以及你想愛護小動物的心意。'
-        }
-      ],
-      '運動遊戲': [
-        {
-          tpl: '熱血沸騰的{sport}——{sportMoment}',
-          hint: '寫出奔跑、跳躍或揮汗的動作，以及比賽或遊戲時的緊張與快樂。'
-        },
-        {
-          tpl: '和大家玩{game}的歡笑聲',
-          hint: '寫出遊戲規則、大家的策略，還有輸贏之後的風度。'
-        },
-        {
-          tpl: '挑戰{challenge}成功的那一刻',
-          hint: '寫出練習時的汗水與堅持，最後完成挑戰時的驕傲。'
-        }
-      ],
-      '心情成長': [
-        {
-          tpl: '原來，{insight}就是這麼一回事',
-          hint: '從一件小事中想通了一個道理，寫出你長大了一點的感覺。'
-        },
-        {
-          tpl: '把{emotion}變成前進的力量',
-          hint: '誠實寫出害怕、生氣或失望的心情，再寫出你是怎麼調適的。'
-        },
-        {
-          tpl: '感謝{thankTarget}給我的鼓勵',
-          hint: '寫出對方說的話或做的事，如何溫暖了你、幫助了你。'
-        }
-      ],
-      '節日旅行': [
-        {
-          tpl: '出發去{tripPlace}！沿途最美的風景',
-          hint: '寫出坐車或走路時的期待，以及抵達目的地後看到的景色。'
-        },
-        {
-          tpl: '{festival}的熱鬧與祝福',
-          hint: '寫出節日的特別習俗、裝飾或美食，還有和家人團聚的快樂。'
-        },
-        {
-          tpl: '旅行箱裡裝滿了{tripMemory}',
-          hint: '挑出旅行中最難忘的一件事，寫出它的特別之處。'
-        }
+      '寫事': [
+        '依序交代時間、地點、人物，再寫事情的開始、經過和結果。',
+        '把最精彩的一段寫細一點，加入動作、對話和當時的心情。',
+        '結尾寫出你的收穫或感想，讓文章有完整的收束。'
       ]
     };
 
-    const VOCAB_BANK = {
-      time: ['下課鐘聲響起時', '早晨上學路上', '午休結束後', '放學回家的路上', '升旗典禮前', '大掃除的時候', '作文課開始時', '音樂教室裡'],
-      place: ['教室窗邊', '操場司令臺旁', '合作社前面', '走廊盡頭', '校門口榕樹下', '自然教室', '電腦教室', '遊戲器材室'],
-      action: ['分享漫畫書', '練習跳繩', '摺紙飛機', '討論班級佈置', '比賽畫畫', '照顧班級植物', '猜燈謎', '玩成語接龍'],
-      feeling: ['笑得合不攏嘴', '覺得時間過得好快', '心裡暖暖的', '充滿了期待', '覺得好有趣', '感到十分開心'],
-      subject: ['美勞', '自然', '體育', '音樂', '綜合', '健康'],
-      topic: ['做一頂創意紙帽', '觀察種子發芽', '玩躲避球', '學唱輕快的新歌', '分類回收物', '學習正確刷牙'],
-      event: ['突然停電', '窗外飛來一隻小鳥', '有人忘了帶作業', '老師變出小魔術', '下起一陣太陽雨', '教室飛進一隻蝴蝶'],
-      season: ['春天', '夏天', '秋天', '冬天'],
-      naturePlace: ['公園草地', '校園花園', '河堤小徑', '山邊步道', '田野小路', '池塘邊'],
-      natureScene: ['花朵正綻放笑臉', '微風吹起綠色的波浪', '陽光灑在草地上閃閃發亮', '蟲鳴鳥叫像一場演奏會', '露珠在葉片上滾動', '雲朵在藍天散步'],
-      skyThing: ['白雲', '晚霞', '彩虹', '滿天星星', '彎彎的月亮'],
-      metaphor: ['棉花糖', '粉紅色的畫布', '一座彩色拱橋', '撒滿鑽石的黑絨布', '一艘發光的小船'],
-      natureDetail: ['一朵含苞待放的小花', '一排整齊的路樹', '清澈見底的小水溝', '隨風搖曳的芒草', '一棵粗壯的老樹'],
-      familyMember: ['爸爸', '媽媽', '阿公', '阿嬤', '哥哥', '姊姊', '弟弟', '妹妹'],
-      familyAction: ['整理書櫃', '洗菜備料', '看舊相簿', '拼拼圖', '澆花除草', '摺衣服', '聽音樂唱歌', '散步聊天'],
-      familyMoment: ['全家人一起吃晚餐', '睡前的說故事時間', '週末早上的悠閒早餐', '一起幫家人慶生', '雨天一起窩在客廳'],
-      familySkill: ['煎蛋', '包餛飩', '綁鞋帶', '擦玻璃', '泡茶', '洗水果'],
-      food: ['牛肉麵', '滷肉飯', '紅豆湯圓', '烤地瓜', '蛋餅', '珍珠奶茶', '玉米濃湯', '炒飯'],
-      foodFeeling: ['一口接一口停不下來', '想起假日的快樂', '覺得幸福滿滿', '忍不住讚嘆真好吃'],
-      snack: ['車輪餅', '芒果冰', '鳳梨酥', '麻糬', '烤玉米', '豆花'],
-      cookingScene: ['鍋子滋滋作響的時刻', '湯鍋冒出白煙的樣子', '切水果與擺盤的過程'],
-      animal: ['小狗', '小貓', '小倉鼠', '小烏龜', '金魚', '蝴蝶', '蜜蜂', '松鼠', '青蛙', '白鷺鷥'],
-      animalAction: ['好奇地東張西望', '打盹曬太陽', '追著小飛蟲跑', '慢吞吞地散步', '在花朵間採蜜', '靈活地爬樹'],
-      animalWish: ['在天空自由飛翔', '在水裡吐泡泡', '在草叢裡捉迷藏', '跳上高高的圍牆看風景'],
-      animalPlace: ['外婆家院子', '社區中庭', '生態池旁', '山林步道', '學校花圃'],
-      sport: ['拔河比賽', '躲避球賽', '大隊接力', '跳遠練習', '籃球投籃', '羽球對打'],
-      sportMoment: ['最後一秒逆轉勝', '大家齊心合力的瞬間', '汗水滑落卻笑得很燦爛', '互相擊掌加油的那一刻'],
-      game: ['一二三木頭人', '鬼抓人', '老鷹抓小雞', '大風吹', '跳格子', '紅綠燈'],
-      challenge: ['直排輪溜冰', '跳繩破紀錄', '攀岩', '游泳換氣', '獨輪車'],
-      insight: ['分享', '耐心', '合作', '勇敢嘗試', '珍惜時間', '細心觀察'],
-      emotion: ['緊張', '害羞', '著急', '失落', '害怕'],
-      thankTarget: ['老師', '同學', '教練', '家人', '好朋友'],
-      tripPlace: ['動物園', '博物館', '老街', '農場', '山區', '漁港'],
-      festival: ['中秋節', '端午節', '春節', '元宵節', '兒童節'],
-      tripMemory: ['笑聲與驚喜', '海風與陽光', '美食與故事', '新發現與好心情']
-    };
-
     /**
-     * 建構完整 1000 題不重複題庫
+     * 建構題庫：依「類型→場域」逐一展開，題目全部不重複
      */
-    function buildThousandPrompts() {
+    function buildPromptBank() {
       const prompts = [];
-      const seen = new Set();
-
-      const addPrompt = (category, title, hint) => {
-        const cleanTitle = title.trim();
-        if (!cleanTitle || seen.has(cleanTitle) || prompts.length >= 1000) return false;
-        seen.add(cleanTitle);
-        prompts.push({
-          id: prompts.length + 1,
-          category,
-          title: cleanTitle,
-          hint
-        });
-        return true;
-      };
-
-      // 1. 先放入精選種子題目
-      for (const item of SEED_PROMPTS) {
-        addPrompt(item.category, item.title, item.hint);
+      const seenInType = new Set();
+      for (const type of PROMPT_CATEGORIES) {
+        const hints = TYPE_HINTS[type];
+        let n = 0;
+        for (const [place, str] of Object.entries(TOPIC_BANK[type])) {
+          for (const raw of str.split(/\s+/)) {
+            const title = raw.trim();
+            if (!title) continue;
+            const key = type + '|' + title;
+            if (seenInType.has(key)) continue;
+            seenInType.add(key);
+            prompts.push({
+              id: prompts.length + 1,
+              category: type,
+              place,
+              title,
+              hint: hints[n % hints.length]
+            });
+            n++;
+          }
+        }
       }
-
-      // 2. 依分類與詞庫組合產生多樣化題目
-      let guard = 0;
-      while (prompts.length < 1000 && guard < 15000) {
-        guard++;
-        const cat = PROMPT_CATEGORIES[prompts.length % PROMPT_CATEGORIES.length];
-        const templates = CATEGORY_TEMPLATES[cat];
-        const tplObj = templates[guard % templates.length];
-
-        const pick = (arr) => arr[(guard * 7 + prompts.length * 13) % arr.length];
-
-        const filled = tplObj.tpl
-          .replace('{time}', pick(VOCAB_BANK.time))
-          .replace('{place}', pick(VOCAB_BANK.place))
-          .replace('{action}', pick(VOCAB_BANK.action))
-          .replace('{feeling}', pick(VOCAB_BANK.feeling))
-          .replace('{subject}', pick(VOCAB_BANK.subject))
-          .replace('{topic}', pick(VOCAB_BANK.topic))
-          .replace('{event}', pick(VOCAB_BANK.event))
-          .replace('{season}', pick(VOCAB_BANK.season))
-          .replace('{naturePlace}', pick(VOCAB_BANK.naturePlace))
-          .replace('{natureScene}', pick(VOCAB_BANK.natureScene))
-          .replace('{skyThing}', pick(VOCAB_BANK.skyThing))
-          .replace('{metaphor}', pick(VOCAB_BANK.metaphor))
-          .replace('{natureDetail}', pick(VOCAB_BANK.natureDetail))
-          .replace('{familyMember}', pick(VOCAB_BANK.familyMember))
-          .replace('{familyAction}', pick(VOCAB_BANK.familyAction))
-          .replace('{familyMoment}', pick(VOCAB_BANK.familyMoment))
-          .replace('{familySkill}', pick(VOCAB_BANK.familySkill))
-          .replace('{food}', pick(VOCAB_BANK.food))
-          .replace('{foodFeeling}', pick(VOCAB_BANK.foodFeeling))
-          .replace('{snack}', pick(VOCAB_BANK.snack))
-          .replace('{cookingScene}', pick(VOCAB_BANK.cookingScene))
-          .replace('{animal}', pick(VOCAB_BANK.animal))
-          .replace('{animalAction}', pick(VOCAB_BANK.animalAction))
-          .replace('{animalWish}', pick(VOCAB_BANK.animalWish))
-          .replace('{animalPlace}', pick(VOCAB_BANK.animalPlace))
-          .replace('{sport}', pick(VOCAB_BANK.sport))
-          .replace('{sportMoment}', pick(VOCAB_BANK.sportMoment))
-          .replace('{game}', pick(VOCAB_BANK.game))
-          .replace('{challenge}', pick(VOCAB_BANK.challenge))
-          .replace('{insight}', pick(VOCAB_BANK.insight))
-          .replace('{emotion}', pick(VOCAB_BANK.emotion))
-          .replace('{thankTarget}', pick(VOCAB_BANK.thankTarget))
-          .replace('{tripPlace}', pick(VOCAB_BANK.tripPlace))
-          .replace('{festival}', pick(VOCAB_BANK.festival))
-          .replace('{tripMemory}', pick(VOCAB_BANK.tripMemory));
-
-        addPrompt(cat, filled, tplObj.hint);
-      }
-
-      // 3. 保底補滿 1000 題
-      let extraIdx = 1;
-      while (prompts.length < 1000) {
-        const cat = PROMPT_CATEGORIES[extraIdx % PROMPT_CATEGORIES.length];
-        addPrompt(
-          cat,
-          `生活觀察筆記第 ${extraIdx} 篇：今天最特別的一件事`,
-          '寫出你今天看到的、聽到的或想到的特別事物，並分享你的心情。'
-        );
-        extraIdx++;
-      }
-
       return prompts;
     }
 
-    const ALL_PROMPTS = buildThousandPrompts();
+    const ALL_PROMPTS = buildPromptBank();
 
     /**
      * =========================================================================
@@ -1249,6 +1060,7 @@
     const STORAGE_KEYS = {
       DRAFT: 'kid_writer_draft_v1',
       PROMPT: 'kid_writer_current_prompt_v1',
+      RECENT: 'kid_writer_recent_prompts_v2',
       NOTEBOOK: 'kid_writer_beauty_notebook_v1',
       FONT_LARGE: 'kid_writer_font_large_v1',
       GEMINI_KEY: 'kid_writer_gemini_key_v1',
@@ -1349,14 +1161,33 @@
       const pool = category === 'ALL'
         ? ALL_PROMPTS
         : ALL_PROMPTS.filter((p) => p.category === category);
-      const candidates = pool.length > 1 && excludeTitle
-        ? pool.filter((p) => p.title !== excludeTitle)
-        : pool;
-      const chosen = candidates[Math.floor(Math.random() * candidates.length)] || ALL_PROMPTS[0];
-      return {
-        ...chosen,
-        isCustom: false
-      };
+
+      // 讀取最近出過的題目編號，避免短時間內重複
+      let recent = [];
+      try {
+        recent = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT) || '[]');
+        if (!Array.isArray(recent)) recent = [];
+      } catch (e) {
+        recent = [];
+      }
+      const keep = Math.max(1, Math.floor(ALL_PROMPTS.length * 0.6));
+      recent = recent.slice(-keep);
+
+      let candidates = pool.filter((p) => p.title !== excludeTitle && !recent.includes(p.id));
+      if (candidates.length === 0) {
+        // 這一類的題目都出過了：清掉這類的紀錄，重新開始輪
+        const poolIds = new Set(pool.map((p) => p.id));
+        recent = recent.filter((id) => !poolIds.has(id));
+        candidates = pool.filter((p) => p.title !== excludeTitle);
+      }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)] || pool[0] || ALL_PROMPTS[0];
+
+      recent.push(chosen.id);
+      try {
+        localStorage.setItem(STORAGE_KEYS.RECENT, JSON.stringify(recent));
+      } catch (e) {}
+
+      return { ...chosen, isCustom: false };
     }
 
     function renderPrompt(promptObj) {
@@ -1370,7 +1201,7 @@
       } else {
         el.promptCategoryTag.textContent = promptObj.category;
         el.promptCategoryTag.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-200';
-        el.promptIndexTag.textContent = `題庫編號 #${promptObj.id} / 1000（國語日報生活取材）`;
+        el.promptIndexTag.textContent = `${promptObj.place}・題庫編號 #${promptObj.id} / ${ALL_PROMPTS.length}`;
         el.currentPromptText.textContent = `《${promptObj.title}》`;
         el.currentPromptHint.textContent = `寫作小提示：${promptObj.hint}`;
       }
