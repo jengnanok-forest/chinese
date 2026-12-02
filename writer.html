@@ -129,7 +129,7 @@
         </div>
       </div>
 
-      <!-- 右側工具列：大字體模式、句子筆記本、Gemini 設定 -->
+      <!-- 右側工具列：大字體模式、句子筆記本 -->
       <div class="flex flex-wrap items-center gap-2 sm:gap-3">
         <button
           id="btnFontSize"
@@ -148,15 +148,6 @@
         >
           <span>✨ 美句筆記本</span>
           <span id="notebookBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-600 text-white">0</span>
-        </button>
-
-        <button
-          id="btnOpenSettings"
-          type="button"
-          class="touch-btn px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-medium text-sm flex items-center gap-1.5"
-        >
-          <span>⚙️</span>
-          <span class="hidden sm:inline">AI 進階設定</span>
         </button>
       </div>
     </div>
@@ -273,6 +264,11 @@
         <span>📋 批改結果與寫作建議</span>
         <span id="reviewNewDot" class="hidden w-2.5 h-2.5 rounded-full bg-coral"></span>
       </button>
+      <button id="tabAlbum" type="button" role="tab" aria-selected="false"
+        class="touch-btn px-5 py-2.5 rounded-t-2xl font-bold text-sm sm:text-base border-2 border-b-0 bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100 -mb-[2px] flex items-center gap-2">
+        <span>📚 我的作品集</span>
+        <span id="albumCountBadge" class="hidden px-2 py-0.5 rounded-full text-xs bg-amber-200 text-amber-950">0</span>
+      </button>
     </div>
 
     <div id="paneWrite" class="space-y-6">
@@ -323,6 +319,24 @@
             >
               <span>💾</span>
               <span>儲存草稿</span>
+            </button>
+
+            <button
+              id="btnSaveWork"
+              type="button"
+              class="touch-btn px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-medium text-xs sm:text-sm flex items-center gap-1.5"
+            >
+              <span>📚</span>
+              <span>存入作品集</span>
+            </button>
+
+            <button
+              id="btnDownloadEssay"
+              type="button"
+              class="touch-btn px-3.5 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-300 font-medium text-xs sm:text-sm flex items-center gap-1.5"
+            >
+              <span>📥</span>
+              <span>下載文章</span>
             </button>
 
             <button
@@ -400,7 +414,7 @@
                 </span>
               </div>
               <p id="beautyUpgradedText" class="text-base sm:text-lg font-serif font-bold text-emerald-950 leading-relaxed">
-                風吹過樹葉，發出沙沙的聲音，我覺得很開心。原來讓人高興的事，有時候就藏在這麼小的地方。
+                風吹過樹葉，發出沙沙的聲音，我心裡暖暖的。
               </p>
               <p id="beautyExplanationText" class="mt-2 text-xs sm:text-sm text-emerald-900/90 leading-relaxed">
                 小解析：把風與樹葉當作會唱歌跳舞的好朋友（擬人），並加入「沙沙聲」的聽覺感受，畫面立刻變得立體又溫暖！
@@ -494,6 +508,27 @@
           </div>
         </section>
     </div>
+
+    <!-- 分頁三：我的作品集 -->
+    <div id="paneAlbum" class="hidden">
+      <section aria-labelledby="albumHeading" class="bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 id="albumHeading" class="text-lg sm:text-xl font-bold text-ink-main">📚 我的作品集</h2>
+            <p class="text-xs sm:text-sm text-ink-muted">提交批改後會自動存進來。作品只存在這台裝置的瀏覽器裡，想永久保存請用「下載」或「匯出備份」。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnExportBackup" type="button" class="touch-btn px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 font-medium text-xs sm:text-sm">📦 匯出備份</button>
+            <button id="btnImportBackup" type="button" class="touch-btn px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 font-medium text-xs sm:text-sm">📂 匯入備份</button>
+            <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+          </div>
+        </div>
+        <div id="albumEmpty" class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/60 p-8 text-center text-sm text-ink-muted">
+          還沒有作品喔！寫完短文按「提交批改」，或按「存入作品集」，作品就會出現在這裡。
+        </div>
+        <div id="albumList" class="space-y-3"></div>
+      </section>
+    </div>
   </main>
 
   <!-- 句子筆記本 Modal -->
@@ -509,49 +544,6 @@
         </button>
       </div>
       <div id="notebookList" class="p-6 overflow-y-auto space-y-3 flex-1"></div>
-    </div>
-  </div>
-
-  <!-- AI 進階設定 Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="text-lg font-bold text-ink-main">⚙️ 批改引擎與 Gemini 進階設定</h3>
-        <button id="btnCloseSettings" type="button" class="touch-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-sm font-bold text-ink-main">
-          關閉
-        </button>
-      </div>
-      <div class="p-6 space-y-4">
-        <p class="text-sm text-ink-muted leading-relaxed">
-          本網頁<strong>預設完全使用內建離線規則與語料庫引擎</strong>，無須網路或金鑰即可進行錯字、用語、組句邏輯批改與美句生成。若家長或老師想額外啟用 Gemini API 深度批改，可在此填入金鑰（僅存於本機瀏覽器 `localStorage`）。
-        </p>
-
-        <div>
-          <label for="geminiApiKeyInput" class="block text-sm font-bold text-ink-main mb-1.5">
-            Gemini API Key（選填）
-          </label>
-          <input
-            id="geminiApiKeyInput"
-            type="password"
-            placeholder="AIza..."
-            class="touch-btn w-full px-4 py-2.5 rounded-xl border border-slate-300 text-ink-main text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
-          />
-        </div>
-
-        <label class="flex items-center gap-3 cursor-pointer select-none">
-          <input id="useGeminiToggle" type="checkbox" class="w-5 h-5 rounded accent-sky-600" />
-          <span class="text-sm font-medium text-ink-main">提交批改時優先嘗試 Gemini 進階潤飾（失敗時自動退回內建引擎）</span>
-        </label>
-
-        <div class="pt-2 flex justify-end gap-2.5">
-          <button id="btnClearApiKey" type="button" class="touch-btn px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-sm font-medium">
-            清除金鑰
-          </button>
-          <button id="btnSaveSettings" type="button" class="touch-btn px-5 py-2 rounded-xl bg-pencil hover:bg-pencil-dark text-white text-sm font-bold">
-            儲存設定
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -908,70 +900,75 @@
 
     const DEFAULT_BEAUTY_CARD = {
       original: DEFAULT_BEAUTY_SENTENCE,
-      upgraded: '風吹過樹葉，發出沙沙的聲音，我覺得很開心。原來讓人高興的事，有時候就藏在這麼小的地方。',
+      upgraded: '風吹過樹葉，發出沙沙的聲音，我心裡暖暖的。',
       technique: '青山美智子風・小小的發現',
-      explanation: '學習青山美智子的寫法：不用華麗的詞，只在句子後面加一句「原來……」式的小發現，讓人讀了心裡暖暖的。（這是模仿文風的練習句，不是書中原文。）'
+      explanation: '學習青山美智子的寫法：不用華麗的詞，用貼近生活的感覺來說心情。這次的改寫：把「覺得很開心」換成「心裡暖暖的」。（這是模仿文風的練習句，不是書中原文。）'
     };
 
-    // 四種文風：用簡單、安靜、貼近生活的字句，在原句後面補上一兩句，不改變原句的意思
+    /**
+     * 四種文風。lex 的四個欄位依序對應 [青山美智子, 梨木香步, 小川糸, 小路幸也]。
+     * 內建版是「換詞改寫」：把句子裡平淡的詞，換成該作家常用的說法；
+     */
     const BEAUTY_STYLES = [
       {
+        author: '青山美智子',
         technique: '青山美智子風・小小的發現',
-        explanation: '學習青山美智子的寫法：不用華麗的詞，只在句子後面加一句「原來……」式的小發現，讓人讀了心裡暖暖的。',
-        closers: {
-          nature: ['抬頭看著看著，我忽然覺得，原來這麼平常的景色，也能讓心情變好。', '說不定大自然一直都在悄悄地鼓勵我們呢。'],
-          food: ['吃著吃著，我想，原來一口小小的好味道，就能讓一天變得不一樣。', '這份味道讓我覺得，被好好照顧的感覺真好。'],
-          people: ['那一刻我才發現，原來有他在身邊，我心裡就覺得很踏實。', '也許他不知道，他一個小小的動作，就讓我開心了好久。'],
-          emotion: ['原來心情好起來，有時候只需要一個小小的理由。', '我偷偷對自己說：這樣的日子，真好。'],
-          action: ['做完以後我忽然想，原來只要肯試試看，事情就沒有那麼難。', '我發現，每一次小小的努力，都會慢慢變成自己的力量。'],
-          general: ['那天發生的是一件很小的事，卻讓我記了很久。', '我想，原來平凡的日子裡，也藏著小小的幸運。']
-        }
+        explanation: '學習青山美智子的寫法：不用華麗的詞，用貼近生活的感覺來說心情。',
+        lead: '我偷偷想著，'
       },
       {
+        author: '梨木香步',
         technique: '梨木香步風・安靜的觀察',
-        explanation: '學習梨木香步的寫法：放慢速度，安靜地觀察，寫出平常沒注意到的小細節。',
-        closers: {
-          nature: ['四周很安靜，我停下腳步，靜靜地看了好一會兒。', '空氣裡有淡淡的味道，好像有什麼正在悄悄地變化。'],
-          food: ['熱氣慢慢升起來，我靜靜地看著，才開始吃。', '我一口一口慢慢嚐，連小小的味道變化都不想錯過。'],
-          people: ['他不太說話，只是靜靜地待在那裡，我卻覺得很安心。', '我悄悄看著他的側臉，發現了以前沒有注意到的小地方。'],
-          emotion: ['我沒有說出口，只把這份心情輕輕收進心裡。', '那份心情很輕，卻一直停在心裡，捨不得離開。'],
-          action: ['周圍的聲音好像慢慢變遠了，我只專心做著眼前的事。', '我放慢速度，一步一步地做，反而看見了很多小細節。'],
-          general: ['我靜靜地看了一會兒，發現日子裡有許多平常沒注意到的小事。', '那天的時間好像走得特別慢，我把它一點一點記在心裡。']
-        }
+        explanation: '學習梨木香步的寫法：放慢速度，安靜地觀察，把心情藏進身體的感覺與小細節裡。',
+        lead: '安安靜靜地，'
       },
       {
+        author: '小川糸',
         technique: '小川糸風・珍惜與感謝',
-        explanation: '學習小川糸的寫法：好好感受每個當下，寫出「珍惜」與「感謝」，讓平常的日子有了特別的味道。',
-        closers: {
-          nature: ['我深深吸了一口氣，覺得能感受到這樣的天氣，真是件幸福的事。', '季節正在慢慢轉換，我想好好記住這一天的樣子。'],
-          food: ['我雙手合十說了「我開動了」，一口一口好好地品嚐，心裡滿是感謝。', '慢慢吃，慢慢嚐，才發現食物原來有這麼多種味道。'],
-          people: ['我在心裡默默說了一聲「謝謝」，謝謝有他在我的身邊。', '能夠和他在一起，是我每天都想好好珍惜的事。'],
-          emotion: ['我把這份心情好好收起來，希望以後想起時，還是暖暖的。', '我提醒自己，要常常記得這種被溫柔對待的感覺。'],
-          action: ['我一邊做，一邊用心感受每一個動作，覺得很踏實。', '做完以後，我對自己說：今天也好好地過了。'],
-          general: ['普通的一天，只要用心過，也會變成值得記下來的日子。', '我想把這一刻好好寫下來，當作送給自己的小禮物。']
-        }
+        explanation: '學習小川糸的寫法：好好感受每個當下，用平實溫柔的字句寫出珍惜與感謝。',
+        lead: '我提醒自己，'
       },
       {
+        author: '小路幸也',
         technique: '小路幸也風・街坊的人情味',
-        explanation: '學習小路幸也的寫法：把家人、鄰居和大家放進畫面裡，寫出身邊人的溫暖。',
-        closers: {
-          nature: ['這條街的風景一直都是這樣，大家看著它，心裡也覺得安心。', '每個經過的人都會抬頭看一眼，好像大家心裡都有同一份喜歡。'],
-          food: ['大家圍在一起吃，說說笑笑，有人還搶著多夾一塊。', '這個味道，是我們這個家、這條街一直都有的味道。'],
-          people: ['他就是這樣的人，總是不多說，卻一直在身邊幫忙。', '有他在，大家就覺得什麼事都可以慢慢解決。'],
-          emotion: ['這份心情我沒有說，但我想，身邊的人大概都看得出來。', '大家都笑了，連平常不太笑的人也笑了，氣氛一下子變得很暖。'],
-          action: ['旁邊的人一邊看，一邊替我加油，這樣的熱鬧我很喜歡。', '事情做完了，大家互相說一句「辛苦了」，就是最好的收場。'],
-          general: ['這樣平常的一天，有家人、有鄰居，我覺得這就是最好的日子。', '我想，只要身邊有大家在，再普通的事也會變得有點特別。']
-        }
+        explanation: '學習小路幸也的寫法：把身邊的人放進畫面，寫出大家一起的溫暖。',
+        lead: '大家都知道，'
       }
     ];
 
-    function detectBeautyFeature(sentence) {
-      if (/吃|喝|香|甜|酸|辣|麵|飯|餅|冰|果|菜|湯|蛋|餐|點心/.test(sentence)) return 'food';
-      if (/爸|媽|哥|姊|弟|妹|公|嬤|婆|奶|老師|同學|朋友|家人|鄰居|叔|阿姨|他|她/.test(sentence)) return 'people';
-      if (/開心|高興|快樂|難過|生氣|緊張|害怕|喜歡|愛|希望|感動|心情|傷心|驕傲/.test(sentence)) return 'emotion';
-      if (/風|雨|太陽|雲|天空|花|樹|草|葉|海|山|光|星|月|涼|暖|霧|河|田/.test(sentence)) return 'nature';
-      if (/跑|跳|走|玩|笑|唱|畫|看|聽|學|寫|騎|打|做|練習/.test(sentence)) return 'action';
-      return 'general';
+    // 換詞表：[正則, [青山, 梨木, 小川, 小路]]；由上而下依序套用
+    const BEAUTY_LEXICON = [
+      [/(?:覺得|感到)?(?:很|好|非常|十分|特別)(?:開心|高興|快樂)/g, ['心裡暖暖的', '嘴角不知不覺地揚了起來', '心裡滿滿的都是感謝', '臉上的笑容怎麼也藏不住']],
+      [/(?:覺得|感到)?(?:很|好|非常|十分|特別)(?:難過|傷心|悲傷)/g, ['心裡悶悶的', '胸口像壓著一顆小石頭', '心裡空空的', '話也變少了，大家都看得出來']],
+      [/(?:覺得|感到)?(?:很|好|非常|十分|特別)(?:緊張|害怕)/g, ['手心不知不覺地冒出了汗', '心跳聲大得連自己都聽得見', '心跳得好快，只好慢慢地深呼吸', '緊張得連旁邊的人都看得出來']],
+      [/(?:覺得|感到)?(?:很|好|非常|十分|特別)生氣/g, ['心裡像有一團小小的火', '臉頰熱熱的，說不出話來', '心裡亂亂的，我先慢慢吸了一口氣', '氣得臉都紅了，大家也都看出來了']],
+      [/(?:覺得|感到)?(?:很|好|非常|十分|特別)感動/g, ['眼眶熱熱的', '眼睛不知不覺地濕了', '心裡暖暖的，說不出話來', '大家的眼眶都紅了']],
+      [/(?:很|好|非常|十分|特別)好吃/g, ['好吃得讓人忍不住笑了出來', '好吃得讓我忘了說話，只是一口接著一口', '好吃得讓我想好好地記住這個味道', '好吃得大家的筷子都停不下來']],
+      [/(?:很|好|非常|十分|特別)(?:漂亮|美麗|好看)/g, ['漂亮得讓人想多看一眼', '漂亮得讓我停下腳步，靜靜地看了好久', '漂亮得讓我想好好記住這個畫面', '漂亮得連路過的人都忍不住回頭']],
+      [/(?:很|好|非常|十分|特別)喜歡/g, ['真的好喜歡', '喜歡到沒有說出口，只在心裡輕輕地放著', '打從心裡喜歡', '喜歡得大家都知道了']],
+      [/(?:很|好|非常|十分|特別)累/g, ['累得只想好好睡一覺', '累得連腳步都慢了下來', '累了，但也是好好努力過的一天', '累得大家都沒什麼力氣說話']],
+      [/(?:很|好|非常|十分|特別)冷/g, ['冷得讓人想把手縮進袖子裡', '冷得連呼出來的氣都變白了', '冷冷的空氣，讓人更想珍惜身邊的暖意', '冷得大家都縮著脖子']],
+      [/(?:很|好|非常|十分|特別)熱/g, ['熱得連風都是暖暖的', '熱得額頭一直冒出細細的汗', '熱熱的天氣，讓冰涼的水變得特別珍貴', '熱得大家都躲到樹蔭下']],
+      [/(?:很|好|非常|十分|特別)(?:安靜|寧靜)/g, ['安靜得讓人覺得很放鬆', '安靜得連自己的呼吸聲都聽得見', '安靜得讓人想好好地待一會兒', '安靜得連平常吵鬧的人也放低了聲音']],
+      [/(?:很|好|非常|十分|特別)(?:熱鬧)/g, ['熱鬧得讓人也跟著開心起來', '熱鬧的聲音從遠遠的地方傳了過來', '熱鬧的氣氛，讓人覺得能在這裡真好', '熱鬧得連隔壁的鄰居也探出頭來']],
+      [/我覺得/g, ['我忽然覺得', '我心裡隱隱覺得', '我細細地感受到', '我想，大家大概也都覺得']],
+      [/突然/g, ['忽然', '不知不覺間', '在不經意的時候', '一下子']],
+      [/然後，?/g, ['接著，', '過了一會兒，', '接下來，', '後來，']],
+      [/好像/g, ['好像', '彷彿', '就像', '就好像']]
+    ];
+
+    function applyBeautyLexicon(sentence, styleIdx) {
+      let out = sentence;
+      const changes = [];
+      for (const [re, outs] of BEAUTY_LEXICON) {
+        out = out.replace(re, (m) => {
+          const to = outs[styleIdx];
+          if (to !== m) changes.push([m, to]);
+          return to;
+        });
+      }
+      out = out.replace(/我大家/g, '大家').replace(/，，+/g, '，');
+      return { out, changes };
     }
 
     function generateBeautySentence(rawSentence, variantSeed = 0) {
@@ -979,80 +976,28 @@
       const sentence = (raw || DEFAULT_BEAUTY_SENTENCE).replace(/[。！？!?；;]+$/g, '');
       const endMark = raw ? (raw.match(/[。！？!?]$/)?.[0] || '。') : '。';
 
-      const seed = Math.abs(variantSeed);
-      const style = BEAUTY_STYLES[seed % BEAUTY_STYLES.length];
-      const feature = detectBeautyFeature(sentence);
-      const pool = style.closers[feature] || style.closers.general;
-      const closer = pool[Math.floor(seed / BEAUTY_STYLES.length) % pool.length];
+      const styleIdx = Math.abs(variantSeed) % BEAUTY_STYLES.length;
+      const style = BEAUTY_STYLES[styleIdx];
+      const { out, changes } = applyBeautyLexicon(sentence, styleIdx);
+
+      let upgraded;
+      let explanation;
+      if (changes.length > 0) {
+        upgraded = out + endMark;
+        const shown = changes.slice(0, 3).map(([a, b]) => `把「${a}」換成「${b}」`).join('，');
+        explanation = `${style.explanation}這次的改寫：${shown}。（這是模仿文風的練習句，不是書中原文。）`;
+      } else {
+        upgraded = style.lead + sentence + endMark;
+        explanation = `${style.explanation}這一句沒有可以換的詞，所以只加了這位作家常用的開頭語。（這是模仿文風的練習句，不是書中原文。）`;
+      }
 
       return {
         original: sentence + endMark,
-        upgraded: `${sentence}${endMark}${closer}`,
+        upgraded,
         technique: style.technique,
-        explanation: `${style.explanation}（這是模仿文風的練習句，不是書中原文。）`
-      };
-    }
-
-    function rotateVariant(fallback, seed, list) {
-      return list[Math.abs(seed) % list.length] || fallback;
-    }
-
-    /**
-     * =========================================================================
-     * 4. 選用 Gemini API 進行進階批改（若使用者有設定金鑰並開啟）
-     * =========================================================================
-     */
-    async function tryGeminiReview(promptTitle, essayText, apiKey) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const systemInstruction = `你是親切、鼓勵小學生的繁體中文作文小老師。請針對學生的短文進行批改，並嚴格回傳 JSON 格式（不要加 markdown 圍欄），欄位包含：
-{
-  "praise": "綜合鼓勵評語（繁體中文、親切口吻）",
-  "scorePill": "簡短徽章文字（如：表現很棒！）",
-  "typos": [{"wrong":"錯字","right":"正字","reason":"原因","context":"前後文"}],
-  "vocabIssues": [{"word":"詞彙","count":2,"suggestions":["替代詞1","替代詞2"],"tip":"說明"}],
-  "logicIssues": [{"title":"問題標題","detail":"說明","sample":"片段"}],
-  "beautyCard": {"original":"原句","upgraded":"仿作家文風改寫的句子","technique":"○○○風・寫法重點","explanation":"小解析"}
-}
-
-beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，改寫成國小中年級看得懂的句子。不要用華麗、艱深的成語或詞藻，句子要短、安靜、貼近生活。請模仿下列其中一位作家的文風（挑最適合的一位）：青山美智子（溫暖療癒，結尾有「原來……」式的小發現）、梨木香步（安靜細膩的觀察，寫出被忽略的小細節）、小川糸（好好感受當下，帶著珍惜與感謝）、小路幸也（街坊與家人的人情味，寫「大家」的溫暖）。technique 欄位請寫成「○○○風・寫法重點」，explanation 請用一兩句小學生看得懂的話說明，並註明這是模仿文風的練習，不是書中原文。`;
-
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: `${systemInstruction}\n\n題目：${promptTitle}\n學生短文：\n${essayText}`
-                }
-              ]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.5,
-            responseMimeType: 'application/json'
-          }
-        })
-      });
-
-      if (!res.ok) {
-        throw new Error(`Gemini API HTTP ${res.status}`);
-      }
-
-      const data = await res.json();
-      const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawJsonText) throw new Error('Empty Gemini response');
-      const parsed = JSON.parse(rawJsonText);
-      return {
-        engine: 'Gemini 進階批改',
-        praise: parsed.praise || '寫得很用心喔！',
-        scorePill: parsed.scorePill || 'AI 批改完成',
-        typos: Array.isArray(parsed.typos) ? parsed.typos : [],
-        vocabIssues: Array.isArray(parsed.vocabIssues) ? parsed.vocabIssues : [],
-        logicIssues: Array.isArray(parsed.logicIssues) ? parsed.logicIssues : [],
-        beautyCard: parsed.beautyCard || null
+        explanation,
+        styleIdx,
+        isOfflineLight: changes.length === 0
       };
     }
 
@@ -1066,9 +1011,8 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
       PROMPT: 'kid_writer_current_prompt_v1',
       RECENT: 'kid_writer_recent_prompts_v2',
       NOTEBOOK: 'kid_writer_beauty_notebook_v1',
-      FONT_LARGE: 'kid_writer_font_large_v1',
-      GEMINI_KEY: 'kid_writer_gemini_key_v1',
-      USE_GEMINI: 'kid_writer_use_gemini_v1'
+      PORTFOLIO: 'kid_writer_portfolio_v1',
+      FONT_LARGE: 'kid_writer_font_large_v1'
     };
 
     const state = {
@@ -1076,9 +1020,9 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
       beautyVariantSeed: 0,
       currentBeautyCard: { ...DEFAULT_BEAUTY_CARD },
       notebook: [],
-      isLargeFont: false,
-      geminiApiKey: '',
-      useGemini: false
+      portfolio: [],
+      currentWorkId: null,
+      isLargeFont: false
     };
 
     // DOM 元素參考
@@ -1135,13 +1079,6 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
       btnCloseNotebook: document.getElementById('btnCloseNotebook'),
       notebookList: document.getElementById('notebookList'),
 
-      btnOpenSettings: document.getElementById('btnOpenSettings'),
-      settingsModal: document.getElementById('settingsModal'),
-      btnCloseSettings: document.getElementById('btnCloseSettings'),
-      geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
-      useGeminiToggle: document.getElementById('useGeminiToggle'),
-      btnSaveSettings: document.getElementById('btnSaveSettings'),
-      btnClearApiKey: document.getElementById('btnClearApiKey'),
 
       toastBanner: document.getElementById('toastBanner'),
       toastMessage: document.getElementById('toastMessage'),
@@ -1196,6 +1133,7 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
 
     function renderPrompt(promptObj) {
       state.currentPrompt = promptObj;
+      if (!promptObj.fromWork) state.currentWorkId = null;
       if (promptObj.isCustom) {
         el.promptCategoryTag.textContent = '自己命題';
         el.promptCategoryTag.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 border border-emerald-200';
@@ -1208,6 +1146,11 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
         el.promptIndexTag.textContent = `${promptObj.place}・題庫編號 #${promptObj.id} / ${ALL_PROMPTS.length}`;
         el.currentPromptText.textContent = `《${promptObj.title}》`;
         el.currentPromptHint.textContent = `寫作小提示：${promptObj.hint}`;
+      }
+      if (promptObj.fromWork) {
+        el.promptCategoryTag.textContent = '作品集';
+        el.promptIndexTag.textContent = '重新開啟的作品';
+        el.currentPromptHint.textContent = '寫作小提示：把文章再讀一遍，看看哪裡可以寫得更好。';
       }
       try {
         localStorage.setItem(STORAGE_KEYS.PROMPT, JSON.stringify(promptObj));
@@ -1571,37 +1514,10 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
           refreshBeautyCard(false);
         }
 
-        if (state.useGemini && state.geminiApiKey) {
-          el.btnSubmitReview.disabled = true;
-          el.btnSubmitReview.textContent = '批改中...';
-          try {
-            const aiResult = await tryGeminiReview(promptTitle, essay, state.geminiApiKey);
-            renderReviewResult(aiResult);
-            if (aiResult.beautyCard?.upgraded) {
-              state.currentBeautyCard = {
-                original: aiResult.beautyCard.original || state.currentBeautyCard.original,
-                upgraded: aiResult.beautyCard.upgraded,
-                technique: aiResult.beautyCard.technique || 'AI 優美潤飾',
-                explanation: aiResult.beautyCard.explanation || '為句子增添了更生動的描寫與修辭。'
-              };
-              el.beautyOriginalText.textContent = state.currentBeautyCard.original;
-              el.beautyUpgradedText.textContent = state.currentBeautyCard.upgraded;
-              el.beautyTechniqueBadge.textContent = state.currentBeautyCard.technique;
-              el.beautyExplanationText.textContent = state.currentBeautyCard.explanation;
-            }
-            showToast('已完成 AI 進階批改與美句生成！');
-          } catch (err) {
-            renderReviewResult(builtIn);
-            showToast('AI 連線暫時無法使用，已改用內建批改引擎完成批改！');
-          } finally {
-            el.btnSubmitReview.disabled = false;
-            el.btnSubmitReview.innerHTML = '<span>🚀</span><span>提交批改</span>';
-          }
-        } else {
-          renderReviewResult(builtIn);
-          showToast('批改完成！快來看看建議與美句升級卡吧！');
-        }
+        renderReviewResult(builtIn);
+        showToast('批改完成！快來看看建議與美句升級卡吧！');
 
+        saveWork(promptTitle, essay, builtIn, true);
         switchTab('review');
       });
 
@@ -1640,44 +1556,43 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
         if (e.target === el.notebookModal) el.notebookModal.classList.add('hidden');
       });
 
-      // 設定 Modal
-      el.btnOpenSettings.addEventListener('click', () => {
-        el.geminiApiKeyInput.value = state.geminiApiKey;
-        el.useGeminiToggle.checked = state.useGemini;
-        el.settingsModal.classList.remove('hidden');
-      });
-      el.btnCloseSettings.addEventListener('click', () => {
-        el.settingsModal.classList.add('hidden');
-      });
-      el.settingsModal.addEventListener('click', (e) => {
-        if (e.target === el.settingsModal) el.settingsModal.classList.add('hidden');
-      });
-
-      el.btnSaveSettings.addEventListener('click', () => {
-        state.geminiApiKey = el.geminiApiKeyInput.value.trim();
-        state.useGemini = el.useGeminiToggle.checked && Boolean(state.geminiApiKey);
-        try {
-          localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, state.geminiApiKey);
-          localStorage.setItem(STORAGE_KEYS.USE_GEMINI, String(state.useGemini));
-        } catch (e) {}
-        el.settingsModal.classList.add('hidden');
-        showToast(state.useGemini ? '已啟用 Gemini 進階批改設定' : '已儲存設定（使用內建離線批改引擎）');
-      });
-
-      el.btnClearApiKey.addEventListener('click', () => {
-        state.geminiApiKey = '';
-        state.useGemini = false;
-        el.geminiApiKeyInput.value = '';
-        el.useGeminiToggle.checked = false;
-        try {
-          localStorage.removeItem(STORAGE_KEYS.GEMINI_KEY);
-          localStorage.setItem(STORAGE_KEYS.USE_GEMINI, 'false');
-        } catch (e) {}
-        showToast('已清除 API 金鑰');
-      });
-
       document.getElementById('tabWrite').addEventListener('click', () => switchTab('write'));
       document.getElementById('tabReview').addEventListener('click', () => switchTab('review'));
+      document.getElementById('tabAlbum').addEventListener('click', () => switchTab('album'));
+
+      document.getElementById('btnSaveWork').addEventListener('click', () => {
+        saveWork(state.currentPrompt?.title || '生活短文', el.essayTextarea.value, null);
+      });
+      document.getElementById('btnDownloadEssay').addEventListener('click', () => {
+        const text = el.essayTextarea.value.trim();
+        if (!text) { showToast('稿紙是空的，沒有可以下載的文章喔！'); return; }
+        const existing = state.portfolio.find((w) => w.id === state.currentWorkId);
+        downloadWork({
+          title: state.currentPrompt?.title || '生活短文',
+          text,
+          wordCount: countEffectiveChars(text),
+          savedAt: Date.now(),
+          review: existing ? existing.review : null
+        });
+      });
+      document.getElementById('albumList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        const action = btn.getAttribute('data-action');
+        if (action === 'open') openWork(id);
+        else if (action === 'download') {
+          const w = state.portfolio.find((x) => x.id === id);
+          if (w) downloadWork(w);
+        } else if (action === 'delete') deleteWork(id);
+      });
+      document.getElementById('btnExportBackup').addEventListener('click', exportBackup);
+      document.getElementById('btnImportBackup').addEventListener('click', () => document.getElementById('importFile').click());
+      document.getElementById('importFile').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) importBackup(f);
+        e.target.value = '';
+      });
 
       el.btnCloseToast.addEventListener('click', () => {
         el.toastBanner.classList.add('hidden');
@@ -1686,20 +1601,237 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
 
     /** 分頁切換：write（寫作與美句）／review（批改結果） */
     function switchTab(name) {
-      const isReview = name === 'review';
+      const tabs = {
+        write: ['tabWrite', 'paneWrite'],
+        review: ['tabReview', 'paneReview'],
+        album: ['tabAlbum', 'paneAlbum']
+      };
       const on = 'bg-white border-amber-300 text-amber-900';
       const off = 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100';
-      const setCls = (btn, active) => {
+      for (const [key, [tabId, paneId]] of Object.entries(tabs)) {
+        const btn = document.getElementById(tabId);
+        const active = key === name;
         on.split(' ').forEach((c) => btn.classList.toggle(c, active));
         off.split(' ').forEach((c) => btn.classList.toggle(c, !active));
         btn.setAttribute('aria-selected', String(active));
-      };
-      setCls(document.getElementById('tabWrite'), !isReview);
-      setCls(document.getElementById('tabReview'), isReview);
-      document.getElementById('paneWrite').classList.toggle('hidden', isReview);
-      document.getElementById('paneReview').classList.toggle('hidden', !isReview);
-      if (isReview) document.getElementById('reviewNewDot').classList.add('hidden');
+        document.getElementById(paneId).classList.toggle('hidden', !active);
+      }
+      if (name === 'review') document.getElementById('reviewNewDot').classList.add('hidden');
+      if (name === 'album') renderAlbum();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * =========================================================================
+     * 作品集：保存、重新開啟、下載與備份
+     * =========================================================================
+     */
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+    function safeFileName(name) {
+      return String(name || '作品').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40);
+    }
+
+    function loadPortfolio() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.PORTFOLIO) || '[]');
+        state.portfolio = Array.isArray(arr) ? arr.filter((w) => w && w.id && typeof w.text === 'string') : [];
+      } catch (e) {
+        state.portfolio = [];
+      }
+    }
+
+    function persistPortfolio() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PORTFOLIO, JSON.stringify(state.portfolio));
+        return true;
+      } catch (e) {
+        showToast('這個瀏覽器無法保存作品，請改用「下載文章」另外存檔。');
+        return false;
+      }
+    }
+
+    function updateAlbumBadge() {
+      const badge = document.getElementById('albumCountBadge');
+      badge.textContent = String(state.portfolio.length);
+      badge.classList.toggle('hidden', state.portfolio.length === 0);
+    }
+
+    /** 存入（或更新）作品集；result 可為 null（尚未批改） */
+    function saveWork(title, essay, result, quiet = false) {
+      const text = essay.trim();
+      if (!text) {
+        showToast('稿紙是空的，沒有可以保存的作品喔！');
+        return;
+      }
+      const now = Date.now();
+      const existing = state.portfolio.find((w) => w.id === state.currentWorkId);
+      const item = {
+        id: existing ? existing.id : 'w' + now,
+        title: title || '生活短文',
+        text,
+        wordCount: countEffectiveChars(text),
+        savedAt: now,
+        review: result
+          ? {
+              scorePill: result.scorePill || '',
+              praise: result.praise || '',
+              typos: (result.typos || []).map((t) => ({ wrong: t.wrong, right: t.right }))
+            }
+          : (existing ? existing.review : null)
+      };
+      if (existing) {
+        state.portfolio[state.portfolio.indexOf(existing)] = item;
+      } else {
+        state.portfolio.unshift(item);
+      }
+      state.currentWorkId = item.id;
+      if (persistPortfolio() && !quiet) showToast('已存入「我的作品集」！');
+      updateAlbumBadge();
+    }
+
+    function buildWorkText(item) {
+      const lines = [
+        `《${item.title}》`,
+        `日期：${formatDateTime(item.savedAt)}　字數：${item.wordCount ?? countEffectiveChars(item.text)} 字`,
+        '',
+        item.text.trim(),
+        ''
+      ];
+      if (item.review) {
+        lines.push('—— 批改摘要 ——');
+        if (item.review.scorePill) lines.push(`評價：${item.review.scorePill}`);
+        if (item.review.praise) lines.push(`小老師的話：${item.review.praise}`);
+        if (item.review.typos && item.review.typos.length) {
+          lines.push('疑似錯字：' + item.review.typos.map((t) => `${t.wrong}→${t.right}`).join('、'));
+        } else {
+          lines.push('疑似錯字：沒有發現');
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function downloadFile(filename, content, mime) {
+      try {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        return true;
+      } catch (e) {
+        showToast('這個瀏覽器無法下載檔案，請改用複製貼上到備忘錄保存。');
+        return false;
+      }
+    }
+
+    function downloadWork(item) {
+      const dateStr = new Date(item.savedAt);
+      const stamp = `${dateStr.getFullYear()}${pad2(dateStr.getMonth() + 1)}${pad2(dateStr.getDate())}`;
+      // 開頭加上 BOM，避免部分軟體開啟時中文變亂碼
+      const ok = downloadFile(`${safeFileName(item.title)}_${stamp}.txt`, '\ufeff' + buildWorkText(item), 'text/plain;charset=utf-8');
+      if (ok) showToast('已下載文章檔案！');
+    }
+
+    function renderAlbum() {
+      const list = document.getElementById('albumList');
+      const empty = document.getElementById('albumEmpty');
+      updateAlbumBadge();
+      empty.classList.toggle('hidden', state.portfolio.length > 0);
+      list.innerHTML = state.portfolio.map((w) => `
+        <article class="p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/40">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-ink-main">《${escapeHtml(w.title)}》</h3>
+              <p class="text-xs text-ink-muted mt-0.5">${formatDateTime(w.savedAt)}・${w.wordCount ?? countEffectiveChars(w.text)} 字${w.review && w.review.scorePill ? '・' + escapeHtml(w.review.scorePill) : ''}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-action="open" data-id="${escapeHtml(w.id)}" class="touch-btn px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs sm:text-sm">✏️ 開啟</button>
+              <button type="button" data-action="download" data-id="${escapeHtml(w.id)}" class="touch-btn px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-300 font-bold text-xs sm:text-sm">📥 下載</button>
+              <button type="button" data-action="delete" data-id="${escapeHtml(w.id)}" class="touch-btn px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-xs sm:text-sm">🗑️ 刪除</button>
+            </div>
+          </div>
+          <p class="mt-2 text-sm text-ink-main leading-relaxed" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(w.text)}</p>
+        </article>
+      `).join('');
+    }
+
+    function openWork(id) {
+      const w = state.portfolio.find((x) => x.id === id);
+      if (!w) return;
+      if (el.essayTextarea.value.trim() && el.essayTextarea.value.trim() !== w.text.trim()) {
+        if (!window.confirm('稿紙上目前有文字，開啟作品會取代它。要繼續嗎？')) return;
+      }
+      el.essayTextarea.value = w.text;
+      renderPrompt({ id: 0, category: '寫事', place: '作品集', title: w.title, hint: '', isCustom: true, fromWork: true });
+      state.currentWorkId = w.id;
+      updateWordCounter();
+      refreshBeautyCard(false);
+      el.reviewEmptyState.classList.remove('hidden');
+      el.reviewResultContent.classList.add('hidden');
+      switchTab('write');
+      showToast('已開啟作品，可以繼續修改後再按「提交批改」！');
+    }
+
+    function deleteWork(id) {
+      const w = state.portfolio.find((x) => x.id === id);
+      if (!w) return;
+      if (!window.confirm(`確定要刪除《${w.title}》嗎？刪除後無法復原。`)) return;
+      state.portfolio = state.portfolio.filter((x) => x.id !== id);
+      if (state.currentWorkId === id) state.currentWorkId = null;
+      persistPortfolio();
+      renderAlbum();
+      showToast('已刪除作品');
+    }
+
+    function exportBackup() {
+      if (state.portfolio.length === 0) {
+        showToast('作品集還是空的，沒有可以備份的內容喔！');
+        return;
+      }
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+      const payload = JSON.stringify({ app: 'kid-writer', version: 1, works: state.portfolio, notebook: state.notebook }, null, 2);
+      if (downloadFile(`小作家備份_${stamp}.json`, payload, 'application/json')) showToast('已匯出備份檔，請妥善保存！');
+    }
+
+    function importBackup(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          const works = Array.isArray(data) ? data : data.works;
+          if (!Array.isArray(works)) throw new Error('format');
+          let added = 0;
+          for (const w of works) {
+            if (!w || !w.id || typeof w.text !== 'string' || typeof w.title !== 'string') continue;
+            const idx = state.portfolio.findIndex((x) => x.id === w.id);
+            if (idx === -1) { state.portfolio.push(w); added++; }
+            else if ((w.savedAt || 0) > (state.portfolio[idx].savedAt || 0)) { state.portfolio[idx] = w; added++; }
+          }
+          if (Array.isArray(data.notebook)) {
+            for (const n of data.notebook) {
+              if (n && n.upgraded && !state.notebook.some((x) => x.upgraded === n.upgraded)) state.notebook.push(n);
+            }
+            try { localStorage.setItem(STORAGE_KEYS.NOTEBOOK, JSON.stringify(state.notebook)); } catch (e) {}
+            updateNotebookBadge();
+          }
+          state.portfolio.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+          persistPortfolio();
+          renderAlbum();
+          showToast(`匯入完成，新增或更新了 ${added} 篇作品！`);
+        } catch (e) {
+          showToast('這個檔案無法讀取，請選擇「小作家備份」的 .json 檔。');
+        }
+      };
+      reader.readAsText(file);
     }
 
     /**
@@ -1720,12 +1852,12 @@ beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，
           el.btnFontSize.setAttribute('aria-pressed', 'true');
           el.fontSizeLabel.textContent = '一般字體';
         }
-
-        state.geminiApiKey = localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '';
-        state.useGemini = localStorage.getItem(STORAGE_KEYS.USE_GEMINI) === 'true' && Boolean(state.geminiApiKey);
       } catch (e) {
         // 忽略存取例外
       }
+
+      loadPortfolio();
+      updateAlbumBadge();
 
       // 每次打開網頁自動隨機產生一則生活題目
       const initialRandomPrompt = pickRandomPrompt('ALL');
