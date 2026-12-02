@@ -266,10 +266,23 @@
     </section>
 
     <!-- 區塊二：主要寫作區（左）＋ 批改與美句學習區（右） -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- 分頁切換列 -->
+    <div role="tablist" class="flex gap-2 border-b-2 border-paper-line">
+      <button id="tabWrite" type="button" role="tab" aria-selected="true"
+        class="touch-btn px-5 py-2.5 rounded-t-2xl font-bold text-sm sm:text-base border-2 border-b-0 bg-white border-amber-300 text-amber-900 -mb-[2px]">
+        ✍️ 寫作與美句
+      </button>
+      <button id="tabReview" type="button" role="tab" aria-selected="false"
+        class="touch-btn px-5 py-2.5 rounded-t-2xl font-bold text-sm sm:text-base border-2 border-b-0 bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100 -mb-[2px] flex items-center gap-2">
+        <span>📋 批改結果與寫作建議</span>
+        <span id="reviewNewDot" class="hidden w-2.5 h-2.5 rounded-full bg-coral"></span>
+      </button>
+    </div>
+
+    <div id="paneWrite" class="space-y-6">
 
       <!-- 左側：短文寫作本（約 400 字以內） -->
-      <section aria-labelledby="editorHeading" class="lg:col-span-6 bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6 flex flex-col">
+      <section aria-labelledby="editorHeading" class="bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6 flex flex-col">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 id="editorHeading" class="text-lg sm:text-xl font-bold text-ink-main flex items-center gap-2">
@@ -306,14 +319,6 @@
         <!-- 編輯器快捷列（iPad 大按鈕、充足間距） -->
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
-            <button
-              id="btnInsertSample"
-              type="button"
-              class="touch-btn px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-medium text-xs sm:text-sm flex items-center gap-1.5"
-            >
-              <span>📄</span>
-              <span>插入範例短文</span>
-            </button>
 
             <button
               id="btnSaveDraft"
@@ -346,7 +351,6 @@
       </section>
 
       <!-- 右側：批改結果面板 ＋ 美句學習卡 -->
-      <div class="lg:col-span-6 space-y-6">
 
         <!-- 美句學習卡（隨時可挑選句子升級，批改後自動更新） -->
         <section aria-labelledby="beautySentenceHeading" class="bg-gradient-to-br from-amber-50 via-white to-emerald-50/60 rounded-3xl border-2 border-amber-300/80 shadow-sm p-4 sm:p-6">
@@ -379,7 +383,7 @@
               id="sentenceSelector"
               class="touch-btn w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-ink-main text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
             >
-              <option value="">（尚未有句子，寫作或插入範例後即可挑選）</option>
+              <option value="">（尚未有句子，寫下短文後即可挑選）</option>
             </select>
           </div>
 
@@ -421,7 +425,10 @@
           </div>
         </section>
 
-        <!-- 批改結果面板 -->
+    </div>
+
+    <!-- 分頁二：批改結果 -->
+    <div id="paneReview" class="hidden">
         <section id="reviewPanel" aria-labelledby="reviewHeading" class="bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6">
           <div class="flex items-center justify-between gap-2 mb-4">
             <h2 id="reviewHeading" class="text-lg sm:text-xl font-bold text-ink-main flex items-center gap-2">
@@ -438,7 +445,7 @@
             <div class="text-3xl">🌱</div>
             <p class="font-bold text-ink-main text-base">準備好接受小老師的批改了嗎？</p>
             <p class="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
-              在左側寫完短文後，按下「提交批改」，系統會幫你檢查<strong>錯別字</strong>、<strong>用語詞彙</strong>與<strong>組句邏輯</strong>，並提供鼓勵與建議。
+              在「寫作與美句」分頁寫完短文後，按下「提交批改」，系統會幫你檢查<strong>錯別字</strong>、<strong>用語詞彙</strong>與<strong>組句邏輯</strong>，並提供鼓勵與建議。
             </p>
           </div>
 
@@ -490,7 +497,6 @@
             </div>
           </div>
         </section>
-      </div>
     </div>
   </main>
 
@@ -1278,7 +1284,6 @@
       wordCountBadge: document.getElementById('wordCountBadge'),
       wordProgressBar: document.getElementById('wordProgressBar'),
       wordLimitNotice: document.getElementById('wordLimitNotice'),
-      btnInsertSample: document.getElementById('btnInsertSample'),
       btnSaveDraft: document.getElementById('btnSaveDraft'),
       btnClearEssay: document.getElementById('btnClearEssay'),
       btnSubmitReview: document.getElementById('btnSubmitReview'),
@@ -1418,7 +1423,7 @@
       if (sentences.length === 0) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = '（尚未有句子，寫作或插入範例後即可挑選）';
+        opt.textContent = '（尚未有句子，寫下短文後即可挑選）';
         el.sentenceSelector.appendChild(opt);
         return;
       }
@@ -1597,11 +1602,6 @@
     }
 
     /**
-     * 範例短文（方便立即測試批改、錯字、用語與美句升級）
-     */
-    const SAMPLE_ESSAY = '今天下課的時候，天空突然下起一陣毛毛雨。我和好朋友跑到走廊上，然後一起看著雨滴落在花圃裡。花朵喝了水，看起來非常開心，我覺得很棒。我們在見時，約好明天再一起去操場玩。';
-
-    /**
      * 事件監聽初始化
      */
     function bindEvents() {
@@ -1692,14 +1692,6 @@
         }
       });
 
-      // 插入範例短文
-      el.btnInsertSample.addEventListener('click', () => {
-        el.essayTextarea.value = SAMPLE_ESSAY;
-        updateWordCounter();
-        refreshBeautyCard(false);
-        showToast('已插入範例短文，你可以直接按「提交批改」體驗！');
-      });
-
       // 儲存草稿
       el.btnSaveDraft.addEventListener('click', () => {
         try {
@@ -1775,7 +1767,7 @@
           showToast('批改完成！快來看看建議與美句升級卡吧！');
         }
 
-        el.reviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        switchTab('review');
       });
 
       // 美句學習卡控制
@@ -1849,9 +1841,30 @@
         showToast('已清除 API 金鑰');
       });
 
+      document.getElementById('tabWrite').addEventListener('click', () => switchTab('write'));
+      document.getElementById('tabReview').addEventListener('click', () => switchTab('review'));
+
       el.btnCloseToast.addEventListener('click', () => {
         el.toastBanner.classList.add('hidden');
       });
+    }
+
+    /** 分頁切換：write（寫作與美句）／review（批改結果） */
+    function switchTab(name) {
+      const isReview = name === 'review';
+      const on = 'bg-white border-amber-300 text-amber-900';
+      const off = 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100';
+      const setCls = (btn, active) => {
+        on.split(' ').forEach((c) => btn.classList.toggle(c, active));
+        off.split(' ').forEach((c) => btn.classList.toggle(c, !active));
+        btn.setAttribute('aria-selected', String(active));
+      };
+      setCls(document.getElementById('tabWrite'), !isReview);
+      setCls(document.getElementById('tabReview'), isReview);
+      document.getElementById('paneWrite').classList.toggle('hidden', isReview);
+      document.getElementById('paneReview').classList.toggle('hidden', !isReview);
+      if (isReview) document.getElementById('reviewNewDot').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     /**
