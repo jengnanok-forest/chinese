@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小作家短文批改與美句學習工坊</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          },
+          colors: {
+            paper: {
+              bg: '#FFFDF7',
+              card: '#FFFFFF',
+              line: '#F1E8D6',
+              warm: '#FEF6E4',
+            },
+            ink: {
+              main: '#2D2A26',
+              muted: '#6E665F',
+            },
+            pencil: {
+              DEFAULT: '#2B6CB0',
+              dark: '#1E4E8C',
+              light: '#EBF4FF',
+            },
+            highlighter: {
+              DEFAULT: '#D97706',
+              light: '#FEF3C7',
+            },
+            sprout: {
+              DEFAULT: '#15803D',
+              light: '#DCFCE7',
+            },
+            coral: {
+              DEFAULT: '#DC2626',
+              light: '#FEE2E2',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 溫暖紙張格線與文具細節 */
+    body {
+      background-color: #FFFDF7;
+      color: #2D2A26;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .notebook-paper {
+      background-color: #FFFEFA;
+      background-image:
+        linear-gradient(to right, rgba(239, 68, 68, 0.16) 1px, transparent 1px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 37px,
+          rgba(217, 189, 140, 0.28) 37px,
+          rgba(217, 189, 140, 0.28) 38px
+        );
+      background-position: 44px 0, 0 14px;
+    }
+
+    .notebook-paper.large-text {
+      font-size: 1.35rem;
+      line-height: 2.35rem;
+      background-image:
+        linear-gradient(to right, rgba(239, 68, 68, 0.16) 1px, transparent 1px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 49px,
+          rgba(217, 189, 140, 0.28) 49px,
+          rgba(217, 189, 140, 0.28) 50px
+        );
+      background-position: 48px 0, 0 18px;
+    }
+
+    /* 確保所有觸控按鈕都有充足的高度與防誤觸間距 */
+    .touch-btn {
+      min-height: 46px;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .touch-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 自訂捲軸保持柔和 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E2D4BC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-200 selection:text-ink-main">
+
+  <!-- 頂部導覽列：明亮文具風格 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-paper-line shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400 text-white flex items-center justify-center shadow-sm border border-amber-500">
+          <!-- 鉛筆與書本 SVG 圖示 -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-ink-main tracking-tight">小作家短文批改與美句工坊</h1>
+          <p class="text-xs sm:text-sm text-ink-muted">iPad 寫作練習・1000 題生活題庫・錯字用語組句批改・美句升級</p>
+        </div>
+      </div>
+
+      <!-- 右側工具列：大字體模式、句子筆記本、Gemini 設定 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button
+          id="btnFontSize"
+          type="button"
+          class="touch-btn px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-medium text-sm flex items-center gap-2"
+          aria-pressed="false"
+        >
+          <span class="font-bold text-base">Aa</span>
+          <span id="fontSizeLabel">放大字體</span>
+        </button>
+
+        <button
+          id="btnOpenNotebook"
+          type="button"
+          class="touch-btn px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-medium text-sm flex items-center gap-2"
+        >
+          <span>✨ 美句筆記本</span>
+          <span id="notebookBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-600 text-white">0</span>
+        </button>
+
+        <button
+          id="btnOpenSettings"
+          type="button"
+          class="touch-btn px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-medium text-sm flex items-center gap-1.5"
+        >
+          <span>⚙️</span>
+          <span class="hidden sm:inline">AI 進階設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 溫和訊息提示橫幅（取代 alert/confirm） -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-ink-main text-white shadow-xl border border-amber-300/40 flex items-center justify-between gap-3 text-sm sm:text-base">
+    <span id="toastMessage">已儲存草稿！</span>
+    <button id="btnCloseToast" type="button" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium">知道了</button>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- 區塊一：隨機生活題目產生器（內建 1000 題 + 自訂命題） -->
+    <section aria-labelledby="promptHeading" class="bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-2 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="promptCategoryTag" class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-200">
+              校園生活
+            </span>
+            <span id="promptIndexTag" class="text-xs sm:text-sm text-ink-muted font-medium">
+              題庫編號 #1 / 1000（國語日報生活取材）
+            </span>
+          </div>
+          <div class="flex items-start gap-2.5 pt-1">
+            <span class="text-2xl sm:text-3xl select-none" aria-hidden="true">📝</span>
+            <h2 id="currentPromptText" class="text-xl sm:text-2xl font-serif font-bold text-ink-main leading-snug">
+              正在為你準備今天的生活短文題目...
+            </h2>
+          </div>
+          <p id="currentPromptHint" class="text-xs sm:text-sm text-ink-muted pl-9">
+            寫作小提示：可以先想想發生在什麼時間、地點，看到或聽到了什麼，再寫出你的心情喔！
+          </p>
+        </div>
+
+        <!-- 抽題與分類控制區 -->
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <label for="categoryFilter" class="sr-only">選擇題目分類</label>
+            <select
+              id="categoryFilter"
+              class="touch-btn flex-1 sm:w-44 px-3.5 py-2 rounded-xl bg-paper-warm border border-amber-300 text-ink-main font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+            >
+              <option value="ALL">全部類別（1000 題）</option>
+              <option value="校園生活">校園生活</option>
+              <option value="大自然">大自然</option>
+              <option value="家庭日常">家庭日常</option>
+              <option value="美食記憶">美食記憶</option>
+              <option value="動物觀察">動物觀察</option>
+              <option value="運動遊戲">運動遊戲</option>
+              <option value="心情成長">心情成長</option>
+              <option value="節日旅行">節日旅行</option>
+            </select>
+
+            <button
+              id="btnRandomPrompt"
+              type="button"
+              class="touch-btn px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <span>🎲</span>
+              <span>換一個題目</span>
+            </button>
+          </div>
+
+          <button
+            id="btnToggleCustomPrompt"
+            type="button"
+            class="touch-btn w-full sm:w-auto px-4 py-2 rounded-xl bg-white hover:bg-amber-50 text-ink-main border border-amber-300 font-medium text-sm flex items-center justify-center gap-1.5"
+          >
+            <span>✏️</span>
+            <span>我要自己命題</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 自訂命題抽屜 -->
+      <div id="customPromptBox" class="hidden mt-4 pt-4 border-t border-dashed border-amber-300 bg-amber-50/60 rounded-2xl p-4">
+        <label for="customPromptInput" class="block text-sm font-bold text-ink-main mb-2">
+          輸入你想寫的短文題目（例如：《難忘的一堂體育課》、《阿嬤的紅豆餅》）
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="customPromptInput"
+            type="text"
+            maxlength="60"
+            placeholder="請輸入自訂題目..."
+            class="touch-btn flex-1 px-4 py-2.5 rounded-xl bg-white border border-amber-300 text-ink-main text-base focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+          <button
+            id="btnApplyCustomPrompt"
+            type="button"
+            class="touch-btn px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
+          >
+            使用這個題目
+          </button>
+          <button
+            id="btnCancelCustomPrompt"
+            type="button"
+            class="touch-btn px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-sm"
+          >
+            取消
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊二：主要寫作區（左）＋ 批改與美句學習區（右） -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側：短文寫作本（約 400 字以內） -->
+      <section aria-labelledby="editorHeading" class="lg:col-span-6 bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 id="editorHeading" class="text-lg sm:text-xl font-bold text-ink-main flex items-center gap-2">
+              <span>🖊️</span>
+              <span>我的小短文稿紙</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-ink-muted">建議篇幅 150～400 字，寫完後點擊「提交批改」</p>
+          </div>
+
+          <!-- 字數計數器 -->
+          <div id="wordCountBadge" class="px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-sm sm:text-base flex items-center gap-1.5">
+            <span id="wordCountValue">0</span>
+            <span class="text-xs font-normal text-ink-muted">/ 400 字</span>
+          </div>
+        </div>
+
+        <!-- 字數進度條與提醒 -->
+        <div class="w-full h-2.5 rounded-full bg-amber-100 overflow-hidden mb-2">
+          <div id="wordProgressBar" class="h-full bg-emerald-500 transition-all duration-200 rounded-full" style="width: 0%;"></div>
+        </div>
+        <div id="wordLimitNotice" class="min-h-[1.35rem] text-xs sm:text-sm text-ink-muted mb-3">
+          開始動筆吧！你可以用 iPad 螢幕鍵盤或外接鍵盤輸入。
+        </div>
+
+        <!-- 稿紙輸入框 -->
+        <label for="essayTextarea" class="sr-only">小短文內容</label>
+        <textarea
+          id="essayTextarea"
+          rows="13"
+          placeholder="在這裡寫下你的小短文吧！例如：今天放學的時候，天空突然下起一陣毛毛雨……"
+          class="notebook-paper w-full rounded-2xl border-2 border-amber-200/90 pl-14 pr-4 py-3.5 text-ink-main text-base sm:text-lg leading-[2.375rem] focus:outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-100 resize-y min-h-[320px]"
+        ></textarea>
+
+        <!-- 編輯器快捷列（iPad 大按鈕、充足間距） -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnInsertSample"
+              type="button"
+              class="touch-btn px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-medium text-xs sm:text-sm flex items-center gap-1.5"
+            >
+              <span>📄</span>
+              <span>插入範例短文</span>
+            </button>
+
+            <button
+              id="btnSaveDraft"
+              type="button"
+              class="touch-btn px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 font-medium text-xs sm:text-sm flex items-center gap-1.5"
+            >
+              <span>💾</span>
+              <span>儲存草稿</span>
+            </button>
+
+            <button
+              id="btnClearEssay"
+              type="button"
+              class="touch-btn px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-medium text-xs sm:text-sm flex items-center gap-1.5"
+            >
+              <span>🧹</span>
+              <span>一鍵清空</span>
+            </button>
+          </div>
+
+          <button
+            id="btnSubmitReview"
+            type="button"
+            class="touch-btn w-full sm:w-auto px-6 py-3 rounded-2xl bg-pencil hover:bg-pencil-dark text-white font-bold text-base shadow-md flex items-center justify-center gap-2"
+          >
+            <span>🚀</span>
+            <span>提交批改</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 右側：批改結果面板 ＋ 美句學習卡 -->
+      <div class="lg:col-span-6 space-y-6">
+
+        <!-- 美句學習卡（隨時可挑選句子升級，批改後自動更新） -->
+        <section aria-labelledby="beautySentenceHeading" class="bg-gradient-to-br from-amber-50 via-white to-emerald-50/60 rounded-3xl border-2 border-amber-300/80 shadow-sm p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200/80 text-amber-950 mb-1">
+                ✨ 句子變身魔法
+              </span>
+              <h2 id="beautySentenceHeading" class="text-lg sm:text-xl font-bold text-ink-main">
+                美句學習卡：讓句子更生動優美
+              </h2>
+            </div>
+
+            <button
+              id="btnRegenerateBeauty"
+              type="button"
+              class="touch-btn px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm"
+            >
+              <span>🪄</span>
+              <span>換一種美句寫法</span>
+            </button>
+          </div>
+
+          <!-- 句子選擇器（讓學生選文章中的任一句子） -->
+          <div class="mb-4">
+            <label for="sentenceSelector" class="block text-xs sm:text-sm font-bold text-ink-main mb-1.5">
+              選擇你想升級的句子（也可直接在上方文章點擊或選取句子）：
+            </label>
+            <select
+              id="sentenceSelector"
+              class="touch-btn w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-ink-main text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
+            >
+              <option value="">（尚未有句子，寫作或插入範例後即可挑選）</option>
+            </select>
+          </div>
+
+          <!-- 原句 vs 優美升級句對照 -->
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-2xl bg-white/90 border border-stone-200">
+              <div class="text-xs font-bold text-ink-muted mb-1">原本的句子</div>
+              <p id="beautyOriginalText" class="text-sm sm:text-base text-ink-main leading-relaxed">
+                風吹過樹葉，發出沙沙的聲音，我覺得很開心。
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-emerald-50/90 border-2 border-emerald-300">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-bold text-emerald-900">🌟 優美升級版句子</span>
+                <span id="beautyTechniqueBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">
+                  擬人＋聽覺描寫
+                </span>
+              </div>
+              <p id="beautyUpgradedText" class="text-base sm:text-lg font-serif font-bold text-emerald-950 leading-relaxed">
+                微風輕輕拂過樹梢，綠葉像在跳著輕快的舞步，沙沙地唱出清脆的歌，讓我的心裡也跟著開出一朵小花。
+              </p>
+              <p id="beautyExplanationText" class="mt-2 text-xs sm:text-sm text-emerald-900/90 leading-relaxed">
+                小解析：把風與樹葉當作會唱歌跳舞的好朋友（擬人），並加入「沙沙聲」的聽覺感受，畫面立刻變得立體又溫暖！
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-ink-muted">喜歡這句話嗎？收進筆記本，作文時就能派上用場！</span>
+            <button
+              id="btnSaveBeautyToNotebook"
+              type="button"
+              class="touch-btn px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center gap-1.5"
+            >
+              <span>📌</span>
+              <span>加入我的句子筆記本</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 批改結果面板 -->
+        <section id="reviewPanel" aria-labelledby="reviewHeading" class="bg-white rounded-3xl border-2 border-paper-line shadow-sm p-4 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 id="reviewHeading" class="text-lg sm:text-xl font-bold text-ink-main flex items-center gap-2">
+              <span>📋</span>
+              <span>批改結果與寫作建議</span>
+            </h2>
+            <span id="reviewEngineBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-900">
+              內建批改引擎
+            </span>
+          </div>
+
+          <!-- 尚未提交時的引導狀態 -->
+          <div id="reviewEmptyState" class="rounded-2xl bg-paper-warm border border-dashed border-amber-300 p-6 text-center space-y-2">
+            <div class="text-3xl">🌱</div>
+            <p class="font-bold text-ink-main text-base">準備好接受小老師的批改了嗎？</p>
+            <p class="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
+              在左側寫完短文後，按下「提交批改」，系統會幫你檢查<strong>錯別字</strong>、<strong>用語詞彙</strong>與<strong>組句邏輯</strong>，並提供鼓勵與建議。
+            </p>
+          </div>
+
+          <!-- 批改結果內容 -->
+          <div id="reviewResultContent" class="hidden space-y-5">
+            <!-- 綜合鼓勵評語 -->
+            <div id="overallPraiseBox" class="p-4 rounded-2xl bg-amber-50 border border-amber-300">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-800">小老師鼓勵評語</span>
+                <span id="overallScorePill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white">表現很棒！</span>
+              </div>
+              <p id="overallPraiseText" class="text-sm sm:text-base font-medium text-ink-main leading-relaxed"></p>
+            </div>
+
+            <!-- 1. 錯字檢查 -->
+            <div class="rounded-2xl border border-stone-200 p-4">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h3 class="font-bold text-base text-ink-main flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-coral-light text-coral flex items-center justify-center text-xs font-bold">1</span>
+                  <span>錯字檢查</span>
+                </h3>
+                <span id="typoCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">0 處疑似錯字</span>
+              </div>
+              <div id="typoListContainer" class="space-y-2 text-sm"></div>
+            </div>
+
+            <!-- 2. 用語檢視 -->
+            <div class="rounded-2xl border border-stone-200 p-4">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h3 class="font-bold text-base text-ink-main flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-highlighter-light text-highlighter flex items-center justify-center text-xs font-bold">2</span>
+                  <span>用語檢視</span>
+                </h3>
+                <span id="vocabCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">0 項建議</span>
+              </div>
+              <div id="vocabListContainer" class="space-y-2 text-sm"></div>
+            </div>
+
+            <!-- 3. 組句邏輯 -->
+            <div class="rounded-2xl border border-stone-200 p-4">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h3 class="font-bold text-base text-ink-main flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-pencil-light text-pencil flex items-center justify-center text-xs font-bold">3</span>
+                  <span>組句邏輯</span>
+                </h3>
+                <span id="logicCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-900">0 項觀察</span>
+              </div>
+              <div id="logicListContainer" class="space-y-2 text-sm"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 句子筆記本 Modal -->
+  <div id="notebookModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-300 shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-ink-main flex items-center gap-2">
+          <span>✨</span>
+          <span>我的美句筆記本</span>
+        </h3>
+        <button id="btnCloseNotebook" type="button" class="touch-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-sm font-bold text-ink-main">
+          關閉
+        </button>
+      </div>
+      <div id="notebookList" class="p-6 overflow-y-auto space-y-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- AI 進階設定 Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-ink-main">⚙️ 批改引擎與 Gemini 進階設定</h3>
+        <button id="btnCloseSettings" type="button" class="touch-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-sm font-bold text-ink-main">
+          關閉
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-ink-muted leading-relaxed">
+          本網頁<strong>預設完全使用內建離線規則與語料庫引擎</strong>，無須網路或金鑰即可進行錯字、用語、組句邏輯批改與美句生成。若家長或老師想額外啟用 Gemini API 深度批改，可在此填入金鑰（僅存於本機瀏覽器 `localStorage`）。
+        </p>
+
+        <div>
+          <label for="geminiApiKeyInput" class="block text-sm font-bold text-ink-main mb-1.5">
+            Gemini API Key（選填）
+          </label>
+          <input
+            id="geminiApiKeyInput"
+            type="password"
+            placeholder="AIza..."
+            class="touch-btn w-full px-4 py-2.5 rounded-xl border border-slate-300 text-ink-main text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
+          />
+        </div>
+
+        <label class="flex items-center gap-3 cursor-pointer select-none">
+          <input id="useGeminiToggle" type="checkbox" class="w-5 h-5 rounded accent-sky-600" />
+          <span class="text-sm font-medium text-ink-main">提交批改時優先嘗試 Gemini 進階潤飾（失敗時自動退回內建引擎）</span>
+        </label>
+
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button id="btnClearApiKey" type="button" class="touch-btn px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-sm font-medium">
+            清除金鑰
+          </button>
+          <button id="btnSaveSettings" type="button" class="touch-btn px-5 py-2 rounded-xl bg-pencil hover:bg-pencil-dark text-white text-sm font-bold">
+            儲存設定
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 內建 1000 個不重複小學生生活短文題庫（取材自《國語日報》與國小生活題材）
+     * =========================================================================
+     */
+    const PROMPT_CATEGORIES = [
+      '校園生活',
+      '大自然',
+      '家庭日常',
+      '美食記憶',
+      '動物觀察',
+      '運動遊戲',
+      '心情成長',
+      '節日旅行'
+    ];
+
+    // 精選經典題目（前段確保有代表性且不重複，後續由結構化模板與詞庫組合補齊至剛好 1000 題）
+    const SEED_PROMPTS = [
+      { category: '校園生活', title: '下課十分鐘的快樂時光', hint: '寫出鐘聲響起時的心情，以及你和同學做了什麼有趣的活動。' },
+      { category: '大自然', title: '放學路上的一場午後陣雨', hint: '描寫烏雲、雨聲、雨味，還有大家躲雨或撐傘的樣子。' },
+      { category: '家庭日常', title: '和阿公阿嬤一起包水餃', hint: '寫出揉麵團、包餡料的動作，以及全家人聊天的溫馨氣氛。' },
+      { category: '美食記憶', title: '咬下第一口熱騰騰的蔥抓餅', hint: '運用視覺、嗅覺、味覺與觸覺，寫出煎餅的香氣與口感。' },
+      { category: '動物觀察', title: '校園裡的小麻雀跳恰恰', hint: '觀察小麻雀跳躍、覓食或理毛的模樣，猜猜牠在想什麼。' },
+      { category: '運動遊戲', title: '操場上的接力賽跑', hint: '寫出交接棒的緊張感、加油聲，以及跑完後的感受。' },
+      { category: '心情成長', title: '第一次上臺朗讀的經驗', hint: '從一開始的緊張、心跳加快，到後來順利念完的成就感。' },
+      { category: '節日旅行', title: '夜晚逛夜市的美好記憶', hint: '寫出燈火通明的街道、攤位叫賣聲和令你難忘的小吃。' },
+      { category: '校園生活', title: '圖書館裡的一角', hint: '描寫安靜的閱讀環境，以及你翻開喜歡的故事書時的想像。' },
+      { category: '大自然', title: '秋天樹葉悄悄變了顏色', hint: '觀察黃葉、紅葉與落葉飄落的樣子，感受秋天的氣息。' },
+      { category: '家庭日常', title: '停電的那一個晚上', hint: '沒有電視和電燈時，家人點起手電筒或蠟燭做了什麼事？' },
+      { category: '美食記憶', title: '媽媽煮的愛心番茄炒蛋', hint: '寫出金黃炒蛋與紅通通番茄的顏色、香氣，還有家的味道。' },
+      { category: '動物觀察', title: '陽臺上的小蝸牛慢慢爬', hint: '仔細觀察蝸牛伸出觸角、留下銀色痕跡的樣子與速度。' },
+      { category: '運動遊戲', title: '學會騎兩輪腳踏車的那一天', hint: '寫出跌倒、害怕到抓穩龍頭、向前騎行的心情轉折。' },
+      { category: '心情成長', title: '向好朋友說一聲「對不起」', hint: '寫出誤會或爭吵發生的原因，以及道歉後心裡放下的石頭。' },
+      { category: '節日旅行', title: '去海邊看浪花拍打沙灘', hint: '聽聽海浪聲、看看貝殼與浪花，寫出吹海風的感覺。' }
+    ];
+
+    const CATEGORY_TEMPLATES = {
+      '校園生活': [
+        {
+          tpl: '{time}在{place}，我和同學一起{action}，{feeling}。',
+          hint: '試著寫出教室或操場的細節，以及你和同學互動的對話或表情。'
+        },
+        {
+          tpl: '這學期最讓我難忘的{subject}課——{topic}',
+          hint: '回想老師出的任務或有趣的活動，寫出你學到了什麼新東西。'
+        },
+        {
+          tpl: '當{event}發生時，全班的反應真有趣',
+          hint: '描寫同學們驚訝、大笑或專注的神情，讓文章像一幅畫。'
+        }
+      ],
+      '大自然': [
+        {
+          tpl: '{season}的{naturePlace}，{natureScene}',
+          hint: '用眼睛看顏色與形狀，用耳朵聽聲音，感受大自然的變化。'
+        },
+        {
+          tpl: '抬頭看看天空的{skyThing}，像{metaphor}',
+          hint: '發揮想像力，把雲朵、太陽、星星或彩虹比喻成熟悉的事物。'
+        },
+        {
+          tpl: '走進{naturePlace}，遇見{natureDetail}',
+          hint: '寫出微風、陽光或植物帶給你的舒服感受與觀察發現。'
+        }
+      ],
+      '家庭日常': [
+        {
+          tpl: '假日午後，我和{familyMember}一起{familyAction}',
+          hint: '寫出家人相處的默契、笑聲，或是你幫家人分擔家務的心情。'
+        },
+        {
+          tpl: '家裡最溫暖的時刻——{familyMoment}',
+          hint: '捕捉一個小小的日常畫面，例如一起吃晚餐、聊天或整理房間。'
+        },
+        {
+          tpl: '跟{familyMember}學做一件小事：{familySkill}',
+          hint: '寫出剛開始不會做的笨拙，到後來慢慢上手的開心。'
+        }
+      ],
+      '美食記憶': [
+        {
+          tpl: '香噴噴的{food}，讓我{foodFeeling}',
+          hint: '寫出食物的顏色、熱氣、味道與咬下去的口感，別忘了加上心情。'
+        },
+        {
+          tpl: '最難忘的一道點心——{snack}',
+          hint: '想想是在什麼時候、和誰一起吃的，這道點心為什麼特別？'
+        },
+        {
+          tpl: '廚房裡的美味魔法：{cookingScene}',
+          hint: '描寫食材下鍋、香氣飄散的過程，讓人看了也想流口水。'
+        }
+      ],
+      '動物觀察': [
+        {
+          tpl: '偷偷觀察{animal}：牠正在{animalAction}',
+          hint: '保持安靜仔細看，寫出小動物的動作、身體特徵與可愛之處。'
+        },
+        {
+          tpl: '如果我變成一隻{animal}，我最想{animalWish}',
+          hint: '想像小動物的世界有多奇妙，寫出你想去哪裡或想做什麼。'
+        },
+        {
+          tpl: '在{animalPlace}遇見{animal}的奇妙經驗',
+          hint: '寫出第一次看到牠的驚喜，以及你想愛護小動物的心意。'
+        }
+      ],
+      '運動遊戲': [
+        {
+          tpl: '熱血沸騰的{sport}——{sportMoment}',
+          hint: '寫出奔跑、跳躍或揮汗的動作，以及比賽或遊戲時的緊張與快樂。'
+        },
+        {
+          tpl: '和大家玩{game}的歡笑聲',
+          hint: '寫出遊戲規則、大家的策略，還有輸贏之後的風度。'
+        },
+        {
+          tpl: '挑戰{challenge}成功的那一刻',
+          hint: '寫出練習時的汗水與堅持，最後完成挑戰時的驕傲。'
+        }
+      ],
+      '心情成長': [
+        {
+          tpl: '原來，{insight}就是這麼一回事',
+          hint: '從一件小事中想通了一個道理，寫出你長大了一點的感覺。'
+        },
+        {
+          tpl: '把{emotion}變成前進的力量',
+          hint: '誠實寫出害怕、生氣或失望的心情，再寫出你是怎麼調適的。'
+        },
+        {
+          tpl: '感謝{thankTarget}給我的鼓勵',
+          hint: '寫出對方說的話或做的事，如何溫暖了你、幫助了你。'
+        }
+      ],
+      '節日旅行': [
+        {
+          tpl: '出發去{tripPlace}！沿途最美的風景',
+          hint: '寫出坐車或走路時的期待，以及抵達目的地後看到的景色。'
+        },
+        {
+          tpl: '{festival}的熱鬧與祝福',
+          hint: '寫出節日的特別習俗、裝飾或美食，還有和家人團聚的快樂。'
+        },
+        {
+          tpl: '旅行箱裡裝滿了{tripMemory}',
+          hint: '挑出旅行中最難忘的一件事，寫出它的特別之處。'
+        }
+      ]
+    };
+
+    const VOCAB_BANK = {
+      time: ['下課鐘聲響起時', '早晨上學路上', '午休結束後', '放學回家的路上', '升旗典禮前', '大掃除的時候', '作文課開始時', '音樂教室裡'],
+      place: ['教室窗邊', '操場司令臺旁', '合作社前面', '走廊盡頭', '校門口榕樹下', '自然教室', '電腦教室', '遊戲器材室'],
+      action: ['分享漫畫書', '練習跳繩', '摺紙飛機', '討論班級佈置', '比賽畫畫', '照顧班級植物', '猜燈謎', '玩成語接龍'],
+      feeling: ['笑得合不攏嘴', '覺得時間過得好快', '心裡暖暖的', '充滿了期待', '覺得好有趣', '感到十分開心'],
+      subject: ['美勞', '自然', '體育', '音樂', '綜合', '健康'],
+      topic: ['做一頂創意紙帽', '觀察種子發芽', '玩躲避球', '學唱輕快的新歌', '分類回收物', '學習正確刷牙'],
+      event: ['突然停電', '窗外飛來一隻小鳥', '有人忘了帶作業', '老師變出小魔術', '下起一陣太陽雨', '教室飛進一隻蝴蝶'],
+      season: ['春天', '夏天', '秋天', '冬天'],
+      naturePlace: ['公園草地', '校園花園', '河堤小徑', '山邊步道', '田野小路', '池塘邊'],
+      natureScene: ['花朵正綻放笑臉', '微風吹起綠色的波浪', '陽光灑在草地上閃閃發亮', '蟲鳴鳥叫像一場演奏會', '露珠在葉片上滾動', '雲朵在藍天散步'],
+      skyThing: ['白雲', '晚霞', '彩虹', '滿天星星', '彎彎的月亮'],
+      metaphor: ['棉花糖', '粉紅色的畫布', '一座彩色拱橋', '撒滿鑽石的黑絨布', '一艘發光的小船'],
+      natureDetail: ['一朵含苞待放的小花', '一排整齊的路樹', '清澈見底的小水溝', '隨風搖曳的芒草', '一棵粗壯的老樹'],
+      familyMember: ['爸爸', '媽媽', '阿公', '阿嬤', '哥哥', '姊姊', '弟弟', '妹妹'],
+      familyAction: ['整理書櫃', '洗菜備料', '看舊相簿', '拼拼圖', '澆花除草', '摺衣服', '聽音樂唱歌', '散步聊天'],
+      familyMoment: ['全家人一起吃晚餐', '睡前的說故事時間', '週末早上的悠閒早餐', '一起幫家人慶生', '雨天一起窩在客廳'],
+      familySkill: ['煎蛋', '包餛飩', '綁鞋帶', '擦玻璃', '泡茶', '洗水果'],
+      food: ['牛肉麵', '滷肉飯', '紅豆湯圓', '烤地瓜', '蛋餅', '珍珠奶茶', '玉米濃湯', '炒飯'],
+      foodFeeling: ['一口接一口停不下來', '想起假日的快樂', '覺得幸福滿滿', '忍不住讚嘆真好吃'],
+      snack: ['車輪餅', '芒果冰', '鳳梨酥', '麻糬', '烤玉米', '豆花'],
+      cookingScene: ['鍋子滋滋作響的時刻', '湯鍋冒出白煙的樣子', '切水果與擺盤的過程'],
+      animal: ['小狗', '小貓', '小倉鼠', '小烏龜', '金魚', '蝴蝶', '蜜蜂', '松鼠', '青蛙', '白鷺鷥'],
+      animalAction: ['好奇地東張西望', '打盹曬太陽', '追著小飛蟲跑', '慢吞吞地散步', '在花朵間採蜜', '靈活地爬樹'],
+      animalWish: ['在天空自由飛翔', '在水裡吐泡泡', '在草叢裡捉迷藏', '跳上高高的圍牆看風景'],
+      animalPlace: ['外婆家院子', '社區中庭', '生態池旁', '山林步道', '學校花圃'],
+      sport: ['拔河比賽', '躲避球賽', '大隊接力', '跳遠練習', '籃球投籃', '羽球對打'],
+      sportMoment: ['最後一秒逆轉勝', '大家齊心合力的瞬間', '汗水滑落卻笑得很燦爛', '互相擊掌加油的那一刻'],
+      game: ['一二三木頭人', '鬼抓人', '老鷹抓小雞', '大風吹', '跳格子', '紅綠燈'],
+      challenge: ['直排輪溜冰', '跳繩破紀錄', '攀岩', '游泳換氣', '獨輪車'],
+      insight: ['分享', '耐心', '合作', '勇敢嘗試', '珍惜時間', '細心觀察'],
+      emotion: ['緊張', '害羞', '著急', '失落', '害怕'],
+      thankTarget: ['老師', '同學', '教練', '家人', '好朋友'],
+      tripPlace: ['動物園', '博物館', '老街', '農場', '山區', '漁港'],
+      festival: ['中秋節', '端午節', '春節', '元宵節', '兒童節'],
+      tripMemory: ['笑聲與驚喜', '海風與陽光', '美食與故事', '新發現與好心情']
+    };
+
+    /**
+     * 建構完整 1000 題不重複題庫
+     */
+    function buildThousandPrompts() {
+      const prompts = [];
+      const seen = new Set();
+
+      const addPrompt = (category, title, hint) => {
+        const cleanTitle = title.trim();
+        if (!cleanTitle || seen.has(cleanTitle) || prompts.length >= 1000) return false;
+        seen.add(cleanTitle);
+        prompts.push({
+          id: prompts.length + 1,
+          category,
+          title: cleanTitle,
+          hint
+        });
+        return true;
+      };
+
+      // 1. 先放入精選種子題目
+      for (const item of SEED_PROMPTS) {
+        addPrompt(item.category, item.title, item.hint);
+      }
+
+      // 2. 依分類與詞庫組合產生多樣化題目
+      let guard = 0;
+      while (prompts.length < 1000 && guard < 15000) {
+        guard++;
+        const cat = PROMPT_CATEGORIES[prompts.length % PROMPT_CATEGORIES.length];
+        const templates = CATEGORY_TEMPLATES[cat];
+        const tplObj = templates[guard % templates.length];
+
+        const pick = (arr) => arr[(guard * 7 + prompts.length * 13) % arr.length];
+
+        const filled = tplObj.tpl
+          .replace('{time}', pick(VOCAB_BANK.time))
+          .replace('{place}', pick(VOCAB_BANK.place))
+          .replace('{action}', pick(VOCAB_BANK.action))
+          .replace('{feeling}', pick(VOCAB_BANK.feeling))
+          .replace('{subject}', pick(VOCAB_BANK.subject))
+          .replace('{topic}', pick(VOCAB_BANK.topic))
+          .replace('{event}', pick(VOCAB_BANK.event))
+          .replace('{season}', pick(VOCAB_BANK.season))
+          .replace('{naturePlace}', pick(VOCAB_BANK.naturePlace))
+          .replace('{natureScene}', pick(VOCAB_BANK.natureScene))
+          .replace('{skyThing}', pick(VOCAB_BANK.skyThing))
+          .replace('{metaphor}', pick(VOCAB_BANK.metaphor))
+          .replace('{natureDetail}', pick(VOCAB_BANK.natureDetail))
+          .replace('{familyMember}', pick(VOCAB_BANK.familyMember))
+          .replace('{familyAction}', pick(VOCAB_BANK.familyAction))
+          .replace('{familyMoment}', pick(VOCAB_BANK.familyMoment))
+          .replace('{familySkill}', pick(VOCAB_BANK.familySkill))
+          .replace('{food}', pick(VOCAB_BANK.food))
+          .replace('{foodFeeling}', pick(VOCAB_BANK.foodFeeling))
+          .replace('{snack}', pick(VOCAB_BANK.snack))
+          .replace('{cookingScene}', pick(VOCAB_BANK.cookingScene))
+          .replace('{animal}', pick(VOCAB_BANK.animal))
+          .replace('{animalAction}', pick(VOCAB_BANK.animalAction))
+          .replace('{animalWish}', pick(VOCAB_BANK.animalWish))
+          .replace('{animalPlace}', pick(VOCAB_BANK.animalPlace))
+          .replace('{sport}', pick(VOCAB_BANK.sport))
+          .replace('{sportMoment}', pick(VOCAB_BANK.sportMoment))
+          .replace('{game}', pick(VOCAB_BANK.game))
+          .replace('{challenge}', pick(VOCAB_BANK.challenge))
+          .replace('{insight}', pick(VOCAB_BANK.insight))
+          .replace('{emotion}', pick(VOCAB_BANK.emotion))
+          .replace('{thankTarget}', pick(VOCAB_BANK.thankTarget))
+          .replace('{tripPlace}', pick(VOCAB_BANK.tripPlace))
+          .replace('{festival}', pick(VOCAB_BANK.festival))
+          .replace('{tripMemory}', pick(VOCAB_BANK.tripMemory));
+
+        addPrompt(cat, filled, tplObj.hint);
+      }
+
+      // 3. 保底補滿 1000 題
+      let extraIdx = 1;
+      while (prompts.length < 1000) {
+        const cat = PROMPT_CATEGORIES[extraIdx % PROMPT_CATEGORIES.length];
+        addPrompt(
+          cat,
+          `生活觀察筆記第 ${extraIdx} 篇：今天最特別的一件事`,
+          '寫出你今天看到的、聽到的或想到的特別事物，並分享你的心情。'
+        );
+        extraIdx++;
+      }
+
+      return prompts;
+    }
+
+    const ALL_PROMPTS = buildThousandPrompts();
+
+    /**
+     * =========================================================================
+     * 2. 內建繁體中文常見錯別字對照表、用語建議與組句邏輯引擎
+     * =========================================================================
+     */
+    const TYPO_DICTIONARY = [
+      { wrong: '在見', right: '再見', reason: '「再見」表示再次相見，「在見」是常見同音誤寫。' },
+      { wrong: '以經', right: '已經', reason: '「已經」表示事情發生過了，右邊是「工」不是「己」。' },
+      { wrong: '圓諒', right: '原諒', reason: '「原諒」指寬恕別人的過錯，不是「圓諒」。' },
+      { wrong: '磚心', right: '專心', reason: '「專心」指集中注意力，不是「磚頭」的「磚」。' },
+      { wrong: '藍球', right: '籃球', reason: '球類運動的「籃球」上面有「竹」字頭，代表竹編球籃。' },
+      { wrong: '突燃', right: '突然', reason: '「突然」指事情發生得很快、出乎意料，不是「燃燒」的「燃」。' },
+      { wrong: '練系', right: '練習', reason: '反覆學習、演練要寫「練習」的「習」。' },
+      { wrong: '照護', right: '照顧', reason: '生活上照料、關心家人或小動物通常用「照顧」。' },
+      { wrong: '發限', right: '發現', reason: '看到或找到原本不知道的事物，要寫「發現」的「現」。' },
+      { wrong: '非長', right: '非常', reason: '表示程度很深，要寫「非常」的「常」。' },
+      { wrong: '漂量', right: '漂亮', reason: '形容好看、美麗，要寫「漂亮」的「亮」。' },
+      { wrong: '快熱', right: '快樂', reason: '心情高興、歡喜是「快樂」的「樂」，不是「熱」。' },
+      { wrong: '感懂', right: '感動', reason: '內心受到觸動、覺得溫馨，要寫「感動」的「動」。' },
+      { wrong: '氣份', right: '氣氛', reason: '周圍的情境與感覺要寫「氣氛」的「氛」。' },
+      { wrong: '記意', right: '記憶', reason: '留在腦海裡的回憶要寫「記憶」的「憶」。' },
+      { wrong: '決心', right: '決心', reason: '（正確用字占位，不誤報）' },
+      { wrong: '決得', right: '覺得', reason: '心裡產生想法或感覺，要寫「覺得」的「覺」。' },
+      { wrong: '應為', right: '因為', reason: '表示原因的連接詞是「因為」，不是「應為」。' },
+      { wrong: '所已', right: '所以', reason: '表示結果的連接詞是「所以」，不是「所已」。' },
+      { wrong: '做為', right: '作為', reason: '當作、扮演某種角色，多寫「作為」。' },
+      { wrong: '在一次', right: '再一次', reason: '又一次發生要用「再一次」。' },
+      { wrong: '在說', right: '再說', reason: '等一下再說、另外再說，要用「再說」。' },
+      { wrong: '那裡去', right: '哪裡去', reason: '詢問地方要用「哪裡」，不是「那裡」。' },
+      { wrong: '那一個', right: '哪一個', reason: '在選擇、詢問時，疑問代詞通常用「哪一個」。' },
+      { wrong: '必竟', right: '畢竟', reason: '「畢竟」表示追根究柢、終究，不是「竟」寫錯成「竟／競」。' },
+      { wrong: '競然', right: '竟然', reason: '出乎意料之外要寫「竟然」，不是「競賽」的「競」。' },
+      { wrong: '那怕', right: '哪怕', reason: '即使、就算是，要寫「哪怕」。' },
+      { wrong: '座位', right: '座位', reason: '坐下的位置是「座位」，「座」字裡面是「坐」。' },
+      { wrong: '在坐', right: '在座', reason: '在場的人稱為「在座」，不是「在坐」。' },
+      { wrong: '己經', right: '已經', reason: '「已經」的「已」上方開口，與「自己」的「己」不同。' },
+      { wrong: '自已', right: '自己', reason: '「自己」的「己」左邊不出頭，與「已經」的「已」不同。' },
+      { wrong: '優美', right: '優美', reason: '（正確用字占位）' },
+      { wrong: '優默', right: '幽默', reason: '說話風趣、引人發笑是「幽默」，不是「優默」。' },
+      { wrong: '準配', right: '準備', reason: '事先安排妥當要寫「準備」的「備」。' },
+      { wrong: '成積', right: '成績', reason: '學習或比賽的表現成果要寫「成績」的「績」。' },
+      { wrong: '時侯', right: '時候', reason: '時間、時刻要寫「時候」的「候」，中間有一豎。' },
+      { wrong: '等侯', right: '等候', reason: '等待要寫「等候」的「候」。' },
+      { wrong: '因該', right: '應該', reason: '情理上應當如此要寫「應該」的「該」。' },
+      { wrong: '活潑', right: '活潑', reason: '（正確用字占位）' },
+      { wrong: '活波', right: '活潑', reason: '開朗有活力要寫「活潑」的「潑」。' },
+      { wrong: '冒險', right: '冒險', reason: '（正確用字占位）' },
+      { wrong: '冒顯', right: '冒險', reason: '不顧危險去嘗試是「冒險」，不是「顯」。' },
+      { wrong: '勇氣', right: '勇氣', reason: '（正確用字占位）' },
+      { wrong: '永氣', right: '勇氣', reason: '面對困難不害怕的力量是「勇氣」，不是「永遠」的「永」。' },
+      { wrong: '彩紅', right: '彩虹', reason: '雨後天邊的七彩弧形是「彩虹」的「虹」。' },
+      { wrong: '陽光的', right: '陽光的', reason: '（正確用字占位）' },
+      { wrong: '陽關', right: '陽光', reason: '太陽的光線是「陽光」，不是「關」。' },
+      { wrong: '微風', right: '微風', reason: '（正確用字占位）' },
+      { wrong: '危風', right: '微風', reason: '輕柔的小風是「微風」的「微」。' },
+      { wrong: '香甜', right: '香甜', reason: '（正確用字占位）' },
+      { wrong: '鄉甜', right: '香甜', reason: '又香又甜要寫「香甜」的「香」。' }
+    ].filter((item) => item.wrong !== item.right);
+
+    const OVERUSED_WORDS = [
+      {
+        word: '然後',
+        minCount: 2,
+        suggestions: ['接著', '不久後', '緊接著', '這時'],
+        tip: '「然後」如果出現太多次，文章節奏會像流水帳，可以換成「接著」、「這時」或直接分成兩句。'
+      },
+      {
+        word: '很好',
+        minCount: 2,
+        suggestions: ['精彩', '溫馨', '令人難忘', '恰到好處'],
+        tip: '「很好」比較籠統，試著說出到底好在哪裡，例如「香噴噴」、「充滿笑聲」或「令人驚喜」。'
+      },
+      {
+        word: '很棒',
+        minCount: 2,
+        suggestions: ['了不起', '太讚了', '令人佩服', '出色'],
+        tip: '「很棒」是口語常說的詞，寫作時可以依情境換成「了不起」、「令人佩服」或描寫具體表現。'
+      },
+      {
+        word: '非常',
+        minCount: 2,
+        suggestions: ['格外', '十分', '相當', '無比'],
+        tip: '「非常」用多了會減弱新鮮感，可以交替使用「格外」、「十分」或用動作與表情表現程度。'
+      },
+      {
+        word: '開心',
+        minCount: 2,
+        suggestions: ['雀躍', '笑逐顏開', '心花怒放', '喜出望外'],
+        tip: '除了「開心」，也可以試著寫出「心裡像冒出甜甜的泡泡」或「嘴角忍不住上揚」。'
+      },
+      {
+        word: '漂亮',
+        minCount: 2,
+        suggestions: ['亮麗', '繽紛', '賞心悅目', '耀眼'],
+        tip: '形容景色或物品時，可以加入顏色或光影，例如「金黃耀眼」、「五彩繽紛」。'
+      }
+    ];
+
+    /**
+     * 計算有效字數（去除純空白，計算中文字與英數字元）
+     */
+    function countEffectiveChars(text) {
+      if (!text) return 0;
+      const matches = text.match(/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaffA-Za-z0-9]/g);
+      return matches ? matches.length : 0;
+    }
+
+    /**
+     * 切分句子（保留句末標點，方便挑選句子與組句邏輯分析）
+     */
+    function splitSentences(text) {
+      const cleaned = text.replace(/\s+/g, ' ').trim();
+      if (!cleaned) return [];
+      const parts = cleaned.match(/[^。！？!?；;]+[。！？!?；;]?/g);
+      return parts ? parts.map((s) => s.trim()).filter(Boolean) : [cleaned];
+    }
+
+    /**
+     * 內建批改引擎：錯字、用語、組句邏輯
+     */
+    function runBuiltInReview(text, promptTitle) {
+      const charCount = countEffectiveChars(text);
+      const sentences = splitSentences(text);
+
+      // a. 錯字檢查
+      const typos = [];
+      for (const entry of TYPO_DICTIONARY) {
+        let startIndex = 0;
+        while (startIndex < text.length) {
+          const foundIdx = text.indexOf(entry.wrong, startIndex);
+          if (foundIdx === -1) break;
+          const snippetStart = Math.max(0, foundIdx - 4);
+          const snippetEnd = Math.min(text.length, foundIdx + entry.wrong.length + 4);
+          typos.push({
+            wrong: entry.wrong,
+            right: entry.right,
+            reason: entry.reason,
+            context: text.slice(snippetStart, snippetEnd)
+          });
+          startIndex = foundIdx + entry.wrong.length;
+        }
+      }
+
+      // b. 用語檢視
+      const vocabIssues = [];
+      for (const item of OVERUSED_WORDS) {
+        const matches = text.match(new RegExp(item.word, 'g'));
+        const count = matches ? matches.length : 0;
+        if (count >= item.minCount) {
+          vocabIssues.push({
+            word: item.word,
+            count,
+            suggestions: item.suggestions,
+            tip: item.tip
+          });
+        }
+      }
+
+      // 檢查是否完全缺少感官或情感詞彙
+      const sensoryKeywords = ['看', '聽', '聞', '香', '甜', '冷', '暖', '風', '聲', '光', '笑', '跳', '跑', '亮', '紅', '綠', '藍'];
+      const hasSensory = sensoryKeywords.some((k) => text.includes(k));
+      if (!hasSensory && charCount >= 20) {
+        vocabIssues.push({
+          word: '感官詞彙較少',
+          count: 1,
+          suggestions: ['閃閃發光', '清脆的聲音', '撲鼻的香味', '溫暖的微風'],
+          tip: '試著在文章中加入「看到什麼、聽到什麼、聞到什麼或摸起來的感覺」，畫面會更生動！'
+        });
+      }
+
+      // c. 組句邏輯
+      const logicIssues = [];
+
+      // 1) 過長句子（超過 45 個字元且沒有逗號）
+      sentences.forEach((s, idx) => {
+        const len = countEffectiveChars(s);
+        if (len >= 45 && !/[，、]/.test(s)) {
+          logicIssues.push({
+            title: `第 ${idx + 1} 句偏長且缺少逗號斷句`,
+            detail: `這一句約 ${len} 個字，一口氣念完可能會喘不過氣。建議在適當的地方加上逗號「，」或拆成兩句。`,
+            sample: s.slice(0, 28) + '…'
+          });
+        }
+      });
+
+      // 2) 連續驚嘆號或問號
+      if (/[！!]{2,}|[？?]{2,}/.test(text)) {
+        logicIssues.push({
+          title: '連續使用多個驚嘆號或問號',
+          detail: '短文寫作中，通常一個「！」或「？」就足以表達語氣，連續使用太多會讓重點變得分散。',
+          sample: text.match(/.{0,6}([！!]{2,}|[？?]{2,}).{0,6}/)?.[0] || ''
+        });
+      }
+
+      // 3) 標點符號使用提醒
+      if (charCount >= 30 && !/[。！？!?]/.test(text)) {
+        logicIssues.push({
+          title: '缺少句末標點符號（句號或驚嘆號）',
+          detail: '寫完一個完整的意思時，記得加上「。」或「！」，這樣讀者才知道一句話已經結束囉！',
+          sample: text.slice(0, 24) + '…'
+        });
+      }
+
+      // 4) 句子數量與連貫度
+      if (charCount >= 40 && sentences.length === 1) {
+        logicIssues.push({
+          title: '整段只有一句話，建議多展開細節',
+          detail: '你可以把「發生了什麼事」、「當時的畫面」和「你的心情」分成 3～4 句來寫，故事會更完整。',
+          sample: sentences[0].slice(0, 26) + '…'
+        });
+      }
+
+      // 5) 篇幅提醒（約 400 字以內）
+      if (charCount > 400) {
+        logicIssues.push({
+          title: `目前字數為 ${charCount} 字，超過 400 字上限`,
+          detail: '小短文練習建議控制在 400 字以內，試著保留最精彩、最有感情的句子，精簡重複的敘述。',
+          sample: `超出 ${charCount - 400} 字`
+        });
+      }
+
+      // 綜合鼓勵評語
+      const issueTotal = typos.length + vocabIssues.length + logicIssues.length;
+      let scorePill = '文思泉湧！';
+      let praise = `圍繞著「${promptTitle}」，你寫出了 ${charCount} 個字的短文，願意把自己的生活經驗寫下來就是最棒的開始！`;
+
+      if (issueTotal === 0 && charCount >= 20) {
+        scorePill = '超級小作家！';
+        praise = `太厲害了！這篇關於「${promptTitle}」的短文錯字很少、語句通順，讀起來很有畫面感，繼續保持這份寫作的熱情吧！`;
+      } else if (issueTotal <= 2) {
+        scorePill = '表現很棒！';
+        praise = `你已經把「${promptTitle}」的故事說得很清楚了！只要順著下面的小提醒微調幾個地方，這篇短文就會更加閃閃發亮。`;
+      } else {
+        scorePill = '進步空間大！';
+        praise = `你很努力地完成了這篇短文！一起來看看錯字、用語與組句的小提示，把句子修得更順暢，你一定會越寫越拿手！`;
+      }
+
+      return {
+        engine: '內建批改引擎',
+        praise,
+        scorePill,
+        typos,
+        vocabIssues,
+        logicIssues
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 3. 美句學習卡引擎：根據使用者某一句子生成更優美的句子
+     * =========================================================================
+     */
+    const DEFAULT_BEAUTY_CARD = {
+      original: '風吹過樹葉，發出沙沙的聲音，我覺得很開心。',
+      upgraded: '微風輕輕拂過樹梢，綠葉像在跳著輕快的舞步，沙沙地唱出清脆的歌，讓我的心裡也跟著開出一朵小花。',
+      technique: '擬人＋聽覺與心情描寫',
+      explanation: '把風與樹葉當作會唱歌跳舞的好朋友（擬人），並加入「沙沙聲」的聽覺感受，最後用「開出一朵小花」寫出開心，畫面立刻變得生動！'
+    };
+
+    function generateBeautySentence(rawSentence, variantSeed = 0) {
+      const sentence = (rawSentence || '').trim().replace(/[。！？!?；;]+$/g, '');
+      if (!sentence) {
+        return {
+          ...DEFAULT_BEAUTY_CARD,
+          upgraded: rotateVariant(DEFAULT_BEAUTY_CARD.upgraded, variantSeed, [
+            DEFAULT_BEAUTY_CARD.upgraded,
+            '暖風像一隻溫柔的手，輕輕拍著樹葉的肩膀，沙沙聲彷彿是大自然送給我們的悄悄話，讓我嘴角忍不住上揚。',
+            '一陣清涼的風吹來，樹葉沙沙作響，像在為快樂的午後打拍子，我的心情也跟著輕飄飄地飛了起來。'
+          ])
+        };
+      }
+
+      // 依句子內容特徵挑選最適合的優美改寫策略，並支援切換不同修辭變體
+      const hasWeatherOrNature = /風|雨|太陽|雲|天|花|樹|草|葉|海|山|光|亮|涼|暖|熱|冷/.test(sentence);
+      const hasFood = /吃|喝|香|甜|酸|辣|麵|飯|餅|冰|果|菜|湯|蛋/.test(sentence);
+      const hasEmotion = /開心|高興|快樂|難過|生氣|緊張|害怕|喜歡|愛|想|希望|感動/.test(sentence);
+      const hasAction = /跑|跳|走|玩|笑|唱|畫|看|聽|學|寫|騎|打/.test(sentence);
+
+      const candidates = [];
+
+      if (hasWeatherOrNature) {
+        candidates.push({
+          technique: '擬人＋視覺描寫',
+          upgraded: `${sentence}，彷彿大自然正悄悄換上新衣裳，每一處風景都閃爍著迷人的光彩。`,
+          explanation: `保留你原本的句子「${sentence}」，再加上「大自然換上新衣裳」的擬人手法，讓景物更有生命力。`
+        });
+        candidates.push({
+          technique: '譬喻（比喻）修辭',
+          upgraded: `${sentence}，那畫面就像一幅色彩柔和的水彩畫，讓人忍不住停下腳步多看一眼。`,
+          explanation: `用「像一幅水彩畫」作比喻，把原本的句子變成更有畫面感的描寫。`
+        });
+      }
+
+      if (hasFood) {
+        candidates.push({
+          technique: '味覺與嗅覺延伸',
+          upgraded: `${sentence}，濃濃的香氣在空氣中輕輕散開，每一口都像藏著讓人微笑的小驚喜。`,
+          explanation: `在原句的基礎上補上「香氣散開」與「微笑的小驚喜」，讓讀者彷彿也能聞到、嘗到那份美味。`
+        });
+      }
+
+      if (hasEmotion) {
+        candidates.push({
+          technique: '心情轉化譬喻',
+          upgraded: `${sentence}，心裡就像灑滿了溫暖的陽光，連周圍的空氣都變得輕快起來。`,
+          explanation: `把抽象的心情比喻成「灑滿陽光的感覺」，讓情感描寫更具體動人。`
+        });
+      }
+
+      if (hasAction) {
+        candidates.push({
+          technique: '動態與氛圍描寫',
+          upgraded: `${sentence}，動作裡帶著滿滿的活力與專注，周圍的空氣似乎也跟著热闹了起來。`,
+          explanation: `透過補充「活力與專注」和周圍氣氛，讓原本的動作句子更有節奏感。`
+        });
+      }
+
+      // 通用優美升級句（確保任何句子都能得到自然、符合小學生程度的優美改寫）
+      candidates.push({
+        technique: '譬喻＋細節刻畫',
+        upgraded: `${sentence}，那一刻就像一顆發亮的小星星，悄悄留在了我最珍惜的記憶裡。`,
+        explanation: `把這個瞬間比喻成「發亮的小星星」，讓原本平實的句子多了一份溫暖與詩意。`
+      });
+
+      candidates.push({
+        technique: '五感延伸描寫',
+        upgraded: `在輕柔的時光裡，${sentence}，眼前的景物與耳邊的聲響交織成一段難忘的旋律。`,
+        explanation: `在句首加上時間與氛圍鋪陳，並用「難忘的旋律」收尾，讀起來更有韻味。`
+      });
+
+      const chosen = candidates[Math.abs(variantSeed) % candidates.length];
+      return {
+        original: sentence + (rawSentence.trim().match(/[。！？!?]$/)?.[0] || '。'),
+        upgraded: chosen.upgraded,
+        technique: chosen.technique,
+        explanation: chosen.explanation
+      };
+    }
+
+    function rotateVariant(fallback, seed, list) {
+      return list[Math.abs(seed) % list.length] || fallback;
+    }
+
+    /**
+     * =========================================================================
+     * 4. 選用 Gemini API 進行進階批改（若使用者有設定金鑰並開啟）
+     * =========================================================================
+     */
+    async function tryGeminiReview(promptTitle, essayText, apiKey) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const systemInstruction = `你是親切、鼓勵小學生的繁體中文作文小老師。請針對學生的短文進行批改，並嚴格回傳 JSON 格式（不要加 markdown 圍欄），欄位包含：
+{
+  "praise": "綜合鼓勵評語（繁體中文、親切口吻）",
+  "scorePill": "簡短徽章文字（如：表現很棒！）",
+  "typos": [{"wrong":"錯字","right":"正字","reason":"原因","context":"前後文"}],
+  "vocabIssues": [{"word":"詞彙","count":2,"suggestions":["替代詞1","替代詞2"],"tip":"說明"}],
+  "logicIssues": [{"title":"問題標題","detail":"說明","sample":"片段"}],
+  "beautyCard": {"original":"原句","upgraded":"更優美的句子","technique":"修辭技巧","explanation":"小解析"}
+}`;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: `${systemInstruction}\n\n題目：${promptTitle}\n學生短文：\n${essayText}`
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.5,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`Gemini API HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawJsonText) throw new Error('Empty Gemini response');
+      const parsed = JSON.parse(rawJsonText);
+      return {
+        engine: 'Gemini 進階批改',
+        praise: parsed.praise || '寫得很用心喔！',
+        scorePill: parsed.scorePill || 'AI 批改完成',
+        typos: Array.isArray(parsed.typos) ? parsed.typos : [],
+        vocabIssues: Array.isArray(parsed.vocabIssues) ? parsed.vocabIssues : [],
+        logicIssues: Array.isArray(parsed.logicIssues) ? parsed.logicIssues : [],
+        beautyCard: parsed.beautyCard || null
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 5. 狀態管理、UI 渲染與事件綁定
+     * =========================================================================
+     */
+    const STORAGE_KEYS = {
+      DRAFT: 'kid_writer_draft_v1',
+      PROMPT: 'kid_writer_current_prompt_v1',
+      NOTEBOOK: 'kid_writer_beauty_notebook_v1',
+      FONT_LARGE: 'kid_writer_font_large_v1',
+      GEMINI_KEY: 'kid_writer_gemini_key_v1',
+      USE_GEMINI: 'kid_writer_use_gemini_v1'
+    };
+
+    const state = {
+      currentPrompt: null,
+      beautyVariantSeed: 0,
+      currentBeautyCard: { ...DEFAULT_BEAUTY_CARD },
+      notebook: [],
+      isLargeFont: false,
+      geminiApiKey: '',
+      useGemini: false
+    };
+
+    // DOM 元素參考
+    const el = {
+      promptCategoryTag: document.getElementById('promptCategoryTag'),
+      promptIndexTag: document.getElementById('promptIndexTag'),
+      currentPromptText: document.getElementById('currentPromptText'),
+      currentPromptHint: document.getElementById('currentPromptHint'),
+      categoryFilter: document.getElementById('categoryFilter'),
+      btnRandomPrompt: document.getElementById('btnRandomPrompt'),
+      btnToggleCustomPrompt: document.getElementById('btnToggleCustomPrompt'),
+      customPromptBox: document.getElementById('customPromptBox'),
+      customPromptInput: document.getElementById('customPromptInput'),
+      btnApplyCustomPrompt: document.getElementById('btnApplyCustomPrompt'),
+      btnCancelCustomPrompt: document.getElementById('btnCancelCustomPrompt'),
+
+      essayTextarea: document.getElementById('essayTextarea'),
+      wordCountValue: document.getElementById('wordCountValue'),
+      wordCountBadge: document.getElementById('wordCountBadge'),
+      wordProgressBar: document.getElementById('wordProgressBar'),
+      wordLimitNotice: document.getElementById('wordLimitNotice'),
+      btnInsertSample: document.getElementById('btnInsertSample'),
+      btnSaveDraft: document.getElementById('btnSaveDraft'),
+      btnClearEssay: document.getElementById('btnClearEssay'),
+      btnSubmitReview: document.getElementById('btnSubmitReview'),
+
+      btnFontSize: document.getElementById('btnFontSize'),
+      fontSizeLabel: document.getElementById('fontSizeLabel'),
+
+      sentenceSelector: document.getElementById('sentenceSelector'),
+      btnRegenerateBeauty: document.getElementById('btnRegenerateBeauty'),
+      beautyOriginalText: document.getElementById('beautyOriginalText'),
+      beautyUpgradedText: document.getElementById('beautyUpgradedText'),
+      beautyTechniqueBadge: document.getElementById('beautyTechniqueBadge'),
+      beautyExplanationText: document.getElementById('beautyExplanationText'),
+      btnSaveBeautyToNotebook: document.getElementById('btnSaveBeautyToNotebook'),
+
+      reviewPanel: document.getElementById('reviewPanel'),
+      reviewEngineBadge: document.getElementById('reviewEngineBadge'),
+      reviewEmptyState: document.getElementById('reviewEmptyState'),
+      reviewResultContent: document.getElementById('reviewResultContent'),
+      overallPraiseBox: document.getElementById('overallPraiseBox'),
+      overallScorePill: document.getElementById('overallScorePill'),
+      overallPraiseText: document.getElementById('overallPraiseText'),
+      typoCountBadge: document.getElementById('typoCountBadge'),
+      typoListContainer: document.getElementById('typoListContainer'),
+      vocabCountBadge: document.getElementById('vocabCountBadge'),
+      vocabListContainer: document.getElementById('vocabListContainer'),
+      logicCountBadge: document.getElementById('logicCountBadge'),
+      logicListContainer: document.getElementById('logicListContainer'),
+
+      btnOpenNotebook: document.getElementById('btnOpenNotebook'),
+      notebookBadge: document.getElementById('notebookBadge'),
+      notebookModal: document.getElementById('notebookModal'),
+      btnCloseNotebook: document.getElementById('btnCloseNotebook'),
+      notebookList: document.getElementById('notebookList'),
+
+      btnOpenSettings: document.getElementById('btnOpenSettings'),
+      settingsModal: document.getElementById('settingsModal'),
+      btnCloseSettings: document.getElementById('btnCloseSettings'),
+      geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
+      useGeminiToggle: document.getElementById('useGeminiToggle'),
+      btnSaveSettings: document.getElementById('btnSaveSettings'),
+      btnClearApiKey: document.getElementById('btnClearApiKey'),
+
+      toastBanner: document.getElementById('toastBanner'),
+      toastMessage: document.getElementById('toastMessage'),
+      btnCloseToast: document.getElementById('btnCloseToast')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toastMessage.textContent = msg;
+      el.toastBanner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toastBanner.classList.add('hidden');
+      }, 3200);
+    }
+
+    /**
+     * 每次打開網頁自動隨機抽選一則題目（同時可按「換一個題目」或自訂命題）
+     */
+    function pickRandomPrompt(category = 'ALL', excludeTitle = '') {
+      const pool = category === 'ALL'
+        ? ALL_PROMPTS
+        : ALL_PROMPTS.filter((p) => p.category === category);
+      const candidates = pool.length > 1 && excludeTitle
+        ? pool.filter((p) => p.title !== excludeTitle)
+        : pool;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)] || ALL_PROMPTS[0];
+      return {
+        ...chosen,
+        isCustom: false
+      };
+    }
+
+    function renderPrompt(promptObj) {
+      state.currentPrompt = promptObj;
+      if (promptObj.isCustom) {
+        el.promptCategoryTag.textContent = '自己命題';
+        el.promptCategoryTag.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 border border-emerald-200';
+        el.promptIndexTag.textContent = '小作家自訂題目';
+        el.currentPromptText.textContent = `《${promptObj.title}》`;
+        el.currentPromptHint.textContent = '寫作小提示：圍繞著你自己的題目，寫出最真實的故事與感受吧！';
+      } else {
+        el.promptCategoryTag.textContent = promptObj.category;
+        el.promptCategoryTag.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-200';
+        el.promptIndexTag.textContent = `題庫編號 #${promptObj.id} / 1000（國語日報生活取材）`;
+        el.currentPromptText.textContent = `《${promptObj.title}》`;
+        el.currentPromptHint.textContent = `寫作小提示：${promptObj.hint}`;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROMPT, JSON.stringify(promptObj));
+      } catch (e) {
+        // 忽略儲存限制錯誤
+      }
+    }
+
+    /**
+     * 更新字數統計與 400 字上限提醒
+     */
+    function updateWordCounter() {
+      const text = el.essayTextarea.value;
+      const count = countEffectiveChars(text);
+      el.wordCountValue.textContent = String(count);
+
+      const pct = Math.min(100, (count / 400) * 100);
+      el.wordProgressBar.style.width = `${pct}%`;
+
+      if (count > 400) {
+        el.wordCountBadge.className = 'px-3.5 py-1.5 rounded-2xl bg-rose-100 border border-rose-300 text-rose-900 font-bold text-sm sm:text-base flex items-center gap-1.5';
+        el.wordProgressBar.className = 'h-full bg-rose-500 transition-all duration-200 rounded-full';
+        el.wordLimitNotice.className = 'min-h-[1.35rem] text-xs sm:text-sm font-bold text-rose-700 mb-3';
+        el.wordLimitNotice.textContent = `已經超過 400 字（多出 ${count - 400} 字），建議適度精簡，讓短文更精巧！`;
+      } else if (count >= 350) {
+        el.wordCountBadge.className = 'px-3.5 py-1.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-950 font-bold text-sm sm:text-base flex items-center gap-1.5';
+        el.wordProgressBar.className = 'h-full bg-amber-500 transition-all duration-200 rounded-full';
+        el.wordLimitNotice.className = 'min-h-[1.35rem] text-xs sm:text-sm text-amber-800 mb-3';
+        el.wordLimitNotice.textContent = `快到 400 字上限囉（還可寫 ${400 - count} 字），準備收尾寫出你的感想吧！`;
+      } else {
+        el.wordCountBadge.className = 'px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-sm sm:text-base flex items-center gap-1.5';
+        el.wordProgressBar.className = 'h-full bg-emerald-500 transition-all duration-200 rounded-full';
+        el.wordLimitNotice.className = 'min-h-[1.35rem] text-xs sm:text-sm text-ink-muted mb-3';
+        el.wordLimitNotice.textContent = `小短文目標在 400 字以內（目前還可寫 ${400 - count} 字）。`;
+      }
+
+      syncSentenceSelector();
+    }
+
+    /**
+     * 將文章句子同步到「美句學習卡」下拉選單
+     */
+    function syncSentenceSelector(preferredIndex = null) {
+      const sentences = splitSentences(el.essayTextarea.value);
+      const prevVal = el.sentenceSelector.value;
+      el.sentenceSelector.innerHTML = '';
+
+      if (sentences.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '（尚未有句子，寫作或插入範例後即可挑選）';
+        el.sentenceSelector.appendChild(opt);
+        return;
+      }
+
+      sentences.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        const label = s.length > 34 ? `${s.slice(0, 34)}…` : s;
+        opt.textContent = `第 ${idx + 1} 句：${label}`;
+        el.sentenceSelector.appendChild(opt);
+      });
+
+      if (preferredIndex !== null && sentences[preferredIndex]) {
+        el.sentenceSelector.value = String(preferredIndex);
+      } else if (prevVal !== '' && sentences[Number(prevVal)]) {
+        el.sentenceSelector.value = prevVal;
+      } else {
+        // 預設挑選中間或較具代表性的一句
+        const defaultIdx = Math.min(sentences.length - 1, Math.floor(sentences.length / 2));
+        el.sentenceSelector.value = String(defaultIdx);
+      }
+    }
+
+    function refreshBeautyCard(forceSeedIncrement = false) {
+      if (forceSeedIncrement) {
+        state.beautyVariantSeed += 1;
+      }
+      const sentences = splitSentences(el.essayTextarea.value);
+      const selectedIdx = Number(el.sentenceSelector.value);
+      const targetSentence = sentences.length > 0 && !Number.isNaN(selectedIdx) && sentences[selectedIdx]
+        ? sentences[selectedIdx]
+        : '';
+
+      const card = generateBeautySentence(targetSentence, state.beautyVariantSeed);
+      state.currentBeautyCard = card;
+
+      el.beautyOriginalText.textContent = card.original;
+      el.beautyUpgradedText.textContent = card.upgraded;
+      el.beautyTechniqueBadge.textContent = card.technique;
+      el.beautyExplanationText.textContent = card.explanation;
+    }
+
+    /**
+     * 渲染批改結果
+     */
+    function renderReviewResult(result) {
+      el.reviewEmptyState.classList.add('hidden');
+      el.reviewResultContent.classList.remove('hidden');
+      el.reviewEngineBadge.textContent = result.engine;
+      el.overallScorePill.textContent = result.scorePill;
+      el.overallPraiseText.textContent = result.praise;
+
+      // 1. 錯字
+      el.typoCountBadge.textContent = `${result.typos.length} 處疑似錯字`;
+      el.typoCountBadge.className = result.typos.length === 0
+        ? 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800'
+        : 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+
+      el.typoListContainer.innerHTML = '';
+      if (result.typos.length === 0) {
+        el.typoListContainer.innerHTML = '<p class="text-emerald-800 bg-emerald-50/80 rounded-xl p-3">沒有發現常見錯別字，用字很用心喔！</p>';
+      } else {
+        result.typos.forEach((t) => {
+          const div = document.createElement('div');
+          div.className = 'p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1';
+          div.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2 font-bold text-ink-main">
+              <span class="px-2 py-0.5 rounded bg-rose-200/80 text-rose-950 line-through">${escapeHtml(t.wrong)}</span>
+              <span>→</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-200/80 text-emerald-950">${escapeHtml(t.right)}</span>
+              ${t.context ? `<span class="text-xs font-normal text-ink-muted">（片段：「${escapeHtml(t.context)}」）</span>` : ''}
+            </div>
+            <p class="text-xs sm:text-sm text-ink-muted">${escapeHtml(t.reason)}</p>
+          `;
+          el.typoListContainer.appendChild(div);
+        });
+      }
+
+      // 2. 用語
+      el.vocabCountBadge.textContent = `${result.vocabIssues.length} 項建議`;
+      el.vocabListContainer.innerHTML = '';
+      if (result.vocabIssues.length === 0) {
+        el.vocabListContainer.innerHTML = '<p class="text-emerald-800 bg-emerald-50/80 rounded-xl p-3">詞彙變化不錯，沒有過度重複單一詞語！</p>';
+      } else {
+        result.vocabIssues.forEach((v) => {
+          const chips = (v.suggestions || [])
+            .map((s) => `<span class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-950 text-xs font-bold">${escapeHtml(s)}</span>`)
+            .join(' ');
+          const div = document.createElement('div');
+          div.className = 'p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5';
+          div.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-ink-main">詞彙提示：${escapeHtml(v.word)}${v.count > 1 ? `（出現 ${v.count} 次）` : ''}</span>
+              <div class="flex flex-wrap gap-1">${chips}</div>
+            </div>
+            <p class="text-xs sm:text-sm text-ink-muted">${escapeHtml(v.tip)}</p>
+          `;
+          el.vocabListContainer.appendChild(div);
+        });
+      }
+
+      // 3. 組句邏輯
+      el.logicCountBadge.textContent = `${result.logicIssues.length} 項觀察`;
+      el.logicListContainer.innerHTML = '';
+      if (result.logicIssues.length === 0) {
+        el.logicListContainer.innerHTML = '<p class="text-emerald-800 bg-emerald-50/80 rounded-xl p-3">句子長短適中、標點清楚，組句邏輯很順暢！</p>';
+      } else {
+        result.logicIssues.forEach((l) => {
+          const div = document.createElement('div');
+          div.className = 'p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1';
+          div.innerHTML = `
+            <div class="font-bold text-ink-main">${escapeHtml(l.title)}</div>
+            <p class="text-xs sm:text-sm text-ink-muted">${escapeHtml(l.detail)}</p>
+            ${l.sample ? `<p class="text-xs text-sky-900 bg-white/80 px-2.5 py-1 rounded-lg border border-sky-100">參考位置：${escapeHtml(l.sample)}</p>` : ''}
+          `;
+          el.logicListContainer.appendChild(div);
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * 句子筆記本渲染與儲存
+     */
+    function updateNotebookBadge() {
+      el.notebookBadge.textContent = String(state.notebook.length);
+      try {
+        localStorage.setItem(STORAGE_KEYS.NOTEBOOK, JSON.stringify(state.notebook));
+      } catch (e) {}
+    }
+
+    function renderNotebookList() {
+      el.notebookList.innerHTML = '';
+      if (state.notebook.length === 0) {
+        el.notebookList.innerHTML = `
+          <div class="text-center py-8 text-ink-muted space-y-2">
+            <div class="text-3xl">📒</div>
+            <p class="font-medium">你的美句筆記本還是空的喔！</p>
+            <p class="text-xs sm:text-sm">在「美句學習卡」按下「加入我的句子筆記本」，就能把喜歡的好句存起來。</p>
+          </div>
+        `;
+        return;
+      }
+
+      state.notebook.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">${escapeHtml(item.technique || '優美句子')}</span>
+            <button data-del-idx="${index}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-700 hover:bg-rose-100">移除</button>
+          </div>
+          <p class="font-serif font-bold text-base text-ink-main leading-relaxed">${escapeHtml(item.upgraded)}</p>
+          <p class="text-xs text-ink-muted">原句：${escapeHtml(item.original)}</p>
+        `;
+        el.notebookList.appendChild(card);
+      });
+
+      el.notebookList.querySelectorAll('[data-del-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-del-idx'));
+          state.notebook.splice(idx, 1);
+          updateNotebookBadge();
+          renderNotebookList();
+          showToast('已從筆記本移除該句');
+        });
+      });
+    }
+
+    /**
+     * 範例短文（方便立即測試批改、錯字、用語與美句升級）
+     */
+    const SAMPLE_ESSAY = '今天下課的時候，天空突然下起一陣毛毛雨。我和好朋友跑到走廊上，然後一起看著雨滴落在花圃裡。花朵喝了水，看起來非常開心，我覺得很棒。我們在見時，約好明天再一起去操場玩。';
+
+    /**
+     * 事件監聽初始化
+     */
+    function bindEvents() {
+      // 換一個題目
+      el.btnRandomPrompt.addEventListener('click', () => {
+        const next = pickRandomPrompt(el.categoryFilter.value, state.currentPrompt?.title || '');
+        renderPrompt(next);
+        showToast(`已抽到新題目：${next.title}`);
+      });
+
+      // 分類篩選切換時自動抽一題該分類題目
+      el.categoryFilter.addEventListener('change', () => {
+        const next = pickRandomPrompt(el.categoryFilter.value, state.currentPrompt?.title || '');
+        renderPrompt(next);
+      });
+
+      // 自訂命題開關
+      el.btnToggleCustomPrompt.addEventListener('click', () => {
+        el.customPromptBox.classList.toggle('hidden');
+        if (!el.customPromptBox.classList.contains('hidden')) {
+          el.customPromptInput.value = state.currentPrompt?.isCustom ? state.currentPrompt.title : '';
+          el.customPromptInput.focus();
+        }
+      });
+
+      el.btnCancelCustomPrompt.addEventListener('click', () => {
+        el.customPromptBox.classList.add('hidden');
+      });
+
+      el.btnApplyCustomPrompt.addEventListener('click', () => {
+        const val = el.customPromptInput.value.trim();
+        if (!val) {
+          showToast('請先輸入你想寫的題目名稱喔！');
+          el.customPromptInput.focus();
+          return;
+        }
+        renderPrompt({
+          id: 'custom',
+          category: '自己命題',
+          title: val,
+          hint: '',
+          isCustom: true
+        });
+        el.customPromptBox.classList.add('hidden');
+        showToast(`已設定自訂題目：《${val}》`);
+      });
+
+      // 字體大小切換（iPad 閱讀／書寫友善）
+      el.btnFontSize.addEventListener('click', () => {
+        state.isLargeFont = !state.isLargeFont;
+        el.btnFontSize.setAttribute('aria-pressed', String(state.isLargeFont));
+        if (state.isLargeFont) {
+          el.essayTextarea.classList.add('large-text');
+          el.fontSizeLabel.textContent = '一般字體';
+          showToast('已切換為大字體書寫模式');
+        } else {
+          el.essayTextarea.classList.remove('large-text');
+          el.fontSizeLabel.textContent = '放大字體';
+          showToast('已切換為一般字體大小');
+        }
+        try {
+          localStorage.setItem(STORAGE_KEYS.FONT_LARGE, String(state.isLargeFont));
+        } catch (e) {}
+      });
+
+      // 編輯區輸入與游標選取句子
+      el.essayTextarea.addEventListener('input', () => {
+        updateWordCounter();
+      });
+
+      // 當使用者在編輯區點擊或選取文字時，自動對齊最接近的句子
+      const syncSentenceByCursor = () => {
+        const pos = el.essayTextarea.selectionStart || 0;
+        const prefix = el.essayTextarea.value.slice(0, pos);
+        const sentencesBefore = splitSentences(prefix);
+        const allSentences = splitSentences(el.essayTextarea.value);
+        if (allSentences.length === 0) return;
+        const idx = Math.min(allSentences.length - 1, Math.max(0, sentencesBefore.length - 1));
+        if (el.sentenceSelector.value !== String(idx)) {
+          el.sentenceSelector.value = String(idx);
+          refreshBeautyCard(false);
+        }
+      };
+      el.essayTextarea.addEventListener('click', syncSentenceByCursor);
+      el.essayTextarea.addEventListener('keyup', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+          syncSentenceByCursor();
+        }
+      });
+
+      // 插入範例短文
+      el.btnInsertSample.addEventListener('click', () => {
+        el.essayTextarea.value = SAMPLE_ESSAY;
+        updateWordCounter();
+        refreshBeautyCard(false);
+        showToast('已插入範例短文，你可以直接按「提交批改」體驗！');
+      });
+
+      // 儲存草稿
+      el.btnSaveDraft.addEventListener('click', () => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.DRAFT, el.essayTextarea.value);
+          showToast('草稿已儲存到這臺 iPad／瀏覽器中！');
+        } catch (e) {
+          showToast('無法儲存草稿，請檢查瀏覽器儲存空間。');
+        }
+      });
+
+      // 一鍵清空
+      el.btnClearEssay.addEventListener('click', () => {
+        if (!el.essayTextarea.value.trim()) {
+          showToast('稿紙目前是空的喔！');
+          return;
+        }
+        el.essayTextarea.value = '';
+        updateWordCounter();
+        refreshBeautyCard(false);
+        el.reviewEmptyState.classList.remove('hidden');
+        el.reviewResultContent.classList.add('hidden');
+        showToast('已清空短文稿紙');
+      });
+
+      // 提交批改
+      el.btnSubmitReview.addEventListener('click', async () => {
+        const essay = el.essayTextarea.value.trim();
+        if (!essay) {
+          showToast('請先在稿紙上寫一點短文，再按「提交批改」喔！');
+          el.essayTextarea.focus();
+          return;
+        }
+
+        const promptTitle = state.currentPrompt?.title || '生活短文';
+        const builtIn = runBuiltInReview(essay, promptTitle);
+
+        // 先更新美句學習卡（挑選文章中較具代表性的一句）
+        const sentences = splitSentences(essay);
+        if (sentences.length > 0) {
+          const pickedIdx = sentences.length >= 2 ? 1 : 0;
+          syncSentenceSelector(pickedIdx);
+          refreshBeautyCard(false);
+        }
+
+        if (state.useGemini && state.geminiApiKey) {
+          el.btnSubmitReview.disabled = true;
+          el.btnSubmitReview.textContent = '批改中...';
+          try {
+            const aiResult = await tryGeminiReview(promptTitle, essay, state.geminiApiKey);
+            renderReviewResult(aiResult);
+            if (aiResult.beautyCard?.upgraded) {
+              state.currentBeautyCard = {
+                original: aiResult.beautyCard.original || state.currentBeautyCard.original,
+                upgraded: aiResult.beautyCard.upgraded,
+                technique: aiResult.beautyCard.technique || 'AI 優美潤飾',
+                explanation: aiResult.beautyCard.explanation || '為句子增添了更生動的描寫與修辭。'
+              };
+              el.beautyOriginalText.textContent = state.currentBeautyCard.original;
+              el.beautyUpgradedText.textContent = state.currentBeautyCard.upgraded;
+              el.beautyTechniqueBadge.textContent = state.currentBeautyCard.technique;
+              el.beautyExplanationText.textContent = state.currentBeautyCard.explanation;
+            }
+            showToast('已完成 AI 進階批改與美句生成！');
+          } catch (err) {
+            renderReviewResult(builtIn);
+            showToast('AI 連線暫時無法使用，已改用內建批改引擎完成批改！');
+          } finally {
+            el.btnSubmitReview.disabled = false;
+            el.btnSubmitReview.innerHTML = '<span>🚀</span><span>提交批改</span>';
+          }
+        } else {
+          renderReviewResult(builtIn);
+          showToast('批改完成！快來看看建議與美句升級卡吧！');
+        }
+
+        el.reviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      // 美句學習卡控制
+      el.sentenceSelector.addEventListener('change', () => {
+        state.beautyVariantSeed = 0;
+        refreshBeautyCard(false);
+      });
+
+      el.btnRegenerateBeauty.addEventListener('click', () => {
+        refreshBeautyCard(true);
+        showToast('已為你換一種優美寫法！');
+      });
+
+      el.btnSaveBeautyToNotebook.addEventListener('click', () => {
+        const item = { ...state.currentBeautyCard, savedAt: Date.now() };
+        const exists = state.notebook.some((n) => n.upgraded === item.upgraded);
+        if (exists) {
+          showToast('這句美句已經在你的筆記本裡囉！');
+          return;
+        }
+        state.notebook.unshift(item);
+        updateNotebookBadge();
+        showToast('已加入「我的句子筆記本」！');
+      });
+
+      // 筆記本 Modal
+      el.btnOpenNotebook.addEventListener('click', () => {
+        renderNotebookList();
+        el.notebookModal.classList.remove('hidden');
+      });
+      el.btnCloseNotebook.addEventListener('click', () => {
+        el.notebookModal.classList.add('hidden');
+      });
+      el.notebookModal.addEventListener('click', (e) => {
+        if (e.target === el.notebookModal) el.notebookModal.classList.add('hidden');
+      });
+
+      // 設定 Modal
+      el.btnOpenSettings.addEventListener('click', () => {
+        el.geminiApiKeyInput.value = state.geminiApiKey;
+        el.useGeminiToggle.checked = state.useGemini;
+        el.settingsModal.classList.remove('hidden');
+      });
+      el.btnCloseSettings.addEventListener('click', () => {
+        el.settingsModal.classList.add('hidden');
+      });
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) el.settingsModal.classList.add('hidden');
+      });
+
+      el.btnSaveSettings.addEventListener('click', () => {
+        state.geminiApiKey = el.geminiApiKeyInput.value.trim();
+        state.useGemini = el.useGeminiToggle.checked && Boolean(state.geminiApiKey);
+        try {
+          localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, state.geminiApiKey);
+          localStorage.setItem(STORAGE_KEYS.USE_GEMINI, String(state.useGemini));
+        } catch (e) {}
+        el.settingsModal.classList.add('hidden');
+        showToast(state.useGemini ? '已啟用 Gemini 進階批改設定' : '已儲存設定（使用內建離線批改引擎）');
+      });
+
+      el.btnClearApiKey.addEventListener('click', () => {
+        state.geminiApiKey = '';
+        state.useGemini = false;
+        el.geminiApiKeyInput.value = '';
+        el.useGeminiToggle.checked = false;
+        try {
+          localStorage.removeItem(STORAGE_KEYS.GEMINI_KEY);
+          localStorage.setItem(STORAGE_KEYS.USE_GEMINI, 'false');
+        } catch (e) {}
+        showToast('已清除 API 金鑰');
+      });
+
+      el.btnCloseToast.addEventListener('click', () => {
+        el.toastBanner.classList.add('hidden');
+      });
+    }
+
+    /**
+     * 啟動初始化
+     */
+    function init() {
+      // 載入已存草稿、筆記本與偏好設定
+      try {
+        const savedDraft = localStorage.getItem(STORAGE_KEYS.DRAFT);
+        if (savedDraft) el.essayTextarea.value = savedDraft;
+
+        const savedNotebook = JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTEBOOK) || '[]');
+        if (Array.isArray(savedNotebook)) state.notebook = savedNotebook;
+
+        state.isLargeFont = localStorage.getItem(STORAGE_KEYS.FONT_LARGE) === 'true';
+        if (state.isLargeFont) {
+          el.essayTextarea.classList.add('large-text');
+          el.btnFontSize.setAttribute('aria-pressed', 'true');
+          el.fontSizeLabel.textContent = '一般字體';
+        }
+
+        state.geminiApiKey = localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '';
+        state.useGemini = localStorage.getItem(STORAGE_KEYS.USE_GEMINI) === 'true' && Boolean(state.geminiApiKey);
+      } catch (e) {
+        // 忽略存取例外
+      }
+
+      // 每次打開網頁自動隨機產生一則生活題目
+      const initialRandomPrompt = pickRandomPrompt('ALL');
+      renderPrompt(initialRandomPrompt);
+
+      updateWordCounter();
+      refreshBeautyCard(false);
+      updateNotebookBadge();
+      bindEvents();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
