@@ -356,7 +356,7 @@
                 ✨ 句子變身魔法
               </span>
               <h2 id="beautySentenceHeading" class="text-lg sm:text-xl font-bold text-ink-main">
-                美句學習卡：讓句子更生動優美
+                美句學習卡：像小說家一樣寫句子
               </h2>
             </div>
 
@@ -366,7 +366,7 @@
               class="touch-btn px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm"
             >
               <span>🪄</span>
-              <span>換一種美句寫法</span>
+              <span>換一位作家的文風</span>
             </button>
           </div>
 
@@ -394,13 +394,13 @@
 
             <div class="p-4 rounded-2xl bg-emerald-50/90 border-2 border-emerald-300">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <span class="text-xs font-bold text-emerald-900">🌟 優美升級版句子</span>
+                <span class="text-xs font-bold text-emerald-900">🌟 作家文風升級版句子</span>
                 <span id="beautyTechniqueBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">
-                  擬人＋聽覺描寫
+                  青山美智子風・小小的發現
                 </span>
               </div>
               <p id="beautyUpgradedText" class="text-base sm:text-lg font-serif font-bold text-emerald-950 leading-relaxed">
-                微風輕輕拂過樹梢，綠葉像在跳著輕快的舞步，沙沙地唱出清脆的歌，讓我的心裡也跟著開出一朵小花。
+                風吹過樹葉，發出沙沙的聲音，我覺得很開心。原來讓人高興的事，有時候就藏在這麼小的地方。
               </p>
               <p id="beautyExplanationText" class="mt-2 text-xs sm:text-sm text-emerald-900/90 leading-relaxed">
                 小解析：把風與樹葉當作會唱歌跳舞的好朋友（擬人），並加入「沙沙聲」的聽覺感受，畫面立刻變得立體又溫暖！
@@ -904,90 +904,92 @@
      * 3. 美句學習卡引擎：根據使用者某一句子生成更優美的句子
      * =========================================================================
      */
+    const DEFAULT_BEAUTY_SENTENCE = '風吹過樹葉，發出沙沙的聲音，我覺得很開心。';
+
     const DEFAULT_BEAUTY_CARD = {
-      original: '風吹過樹葉，發出沙沙的聲音，我覺得很開心。',
-      upgraded: '微風輕輕拂過樹梢，綠葉像在跳著輕快的舞步，沙沙地唱出清脆的歌，讓我的心裡也跟著開出一朵小花。',
-      technique: '擬人＋聽覺與心情描寫',
-      explanation: '把風與樹葉當作會唱歌跳舞的好朋友（擬人），並加入「沙沙聲」的聽覺感受，最後用「開出一朵小花」寫出開心，畫面立刻變得生動！'
+      original: DEFAULT_BEAUTY_SENTENCE,
+      upgraded: '風吹過樹葉，發出沙沙的聲音，我覺得很開心。原來讓人高興的事，有時候就藏在這麼小的地方。',
+      technique: '青山美智子風・小小的發現',
+      explanation: '學習青山美智子的寫法：不用華麗的詞，只在句子後面加一句「原來……」式的小發現，讓人讀了心裡暖暖的。（這是模仿文風的練習句，不是書中原文。）'
     };
 
+    // 四種文風：用簡單、安靜、貼近生活的字句，在原句後面補上一兩句，不改變原句的意思
+    const BEAUTY_STYLES = [
+      {
+        technique: '青山美智子風・小小的發現',
+        explanation: '學習青山美智子的寫法：不用華麗的詞，只在句子後面加一句「原來……」式的小發現，讓人讀了心裡暖暖的。',
+        closers: {
+          nature: ['抬頭看著看著，我忽然覺得，原來這麼平常的景色，也能讓心情變好。', '說不定大自然一直都在悄悄地鼓勵我們呢。'],
+          food: ['吃著吃著，我想，原來一口小小的好味道，就能讓一天變得不一樣。', '這份味道讓我覺得，被好好照顧的感覺真好。'],
+          people: ['那一刻我才發現，原來有他在身邊，我心裡就覺得很踏實。', '也許他不知道，他一個小小的動作，就讓我開心了好久。'],
+          emotion: ['原來心情好起來，有時候只需要一個小小的理由。', '我偷偷對自己說：這樣的日子，真好。'],
+          action: ['做完以後我忽然想，原來只要肯試試看，事情就沒有那麼難。', '我發現，每一次小小的努力，都會慢慢變成自己的力量。'],
+          general: ['那天發生的是一件很小的事，卻讓我記了很久。', '我想，原來平凡的日子裡，也藏著小小的幸運。']
+        }
+      },
+      {
+        technique: '梨木香步風・安靜的觀察',
+        explanation: '學習梨木香步的寫法：放慢速度，安靜地觀察，寫出平常沒注意到的小細節。',
+        closers: {
+          nature: ['四周很安靜，我停下腳步，靜靜地看了好一會兒。', '空氣裡有淡淡的味道，好像有什麼正在悄悄地變化。'],
+          food: ['熱氣慢慢升起來，我靜靜地看著，才開始吃。', '我一口一口慢慢嚐，連小小的味道變化都不想錯過。'],
+          people: ['他不太說話，只是靜靜地待在那裡，我卻覺得很安心。', '我悄悄看著他的側臉，發現了以前沒有注意到的小地方。'],
+          emotion: ['我沒有說出口，只把這份心情輕輕收進心裡。', '那份心情很輕，卻一直停在心裡，捨不得離開。'],
+          action: ['周圍的聲音好像慢慢變遠了，我只專心做著眼前的事。', '我放慢速度，一步一步地做，反而看見了很多小細節。'],
+          general: ['我靜靜地看了一會兒，發現日子裡有許多平常沒注意到的小事。', '那天的時間好像走得特別慢，我把它一點一點記在心裡。']
+        }
+      },
+      {
+        technique: '小川糸風・珍惜與感謝',
+        explanation: '學習小川糸的寫法：好好感受每個當下，寫出「珍惜」與「感謝」，讓平常的日子有了特別的味道。',
+        closers: {
+          nature: ['我深深吸了一口氣，覺得能感受到這樣的天氣，真是件幸福的事。', '季節正在慢慢轉換，我想好好記住這一天的樣子。'],
+          food: ['我雙手合十說了「我開動了」，一口一口好好地品嚐，心裡滿是感謝。', '慢慢吃，慢慢嚐，才發現食物原來有這麼多種味道。'],
+          people: ['我在心裡默默說了一聲「謝謝」，謝謝有他在我的身邊。', '能夠和他在一起，是我每天都想好好珍惜的事。'],
+          emotion: ['我把這份心情好好收起來，希望以後想起時，還是暖暖的。', '我提醒自己，要常常記得這種被溫柔對待的感覺。'],
+          action: ['我一邊做，一邊用心感受每一個動作，覺得很踏實。', '做完以後，我對自己說：今天也好好地過了。'],
+          general: ['普通的一天，只要用心過，也會變成值得記下來的日子。', '我想把這一刻好好寫下來，當作送給自己的小禮物。']
+        }
+      },
+      {
+        technique: '小路幸也風・街坊的人情味',
+        explanation: '學習小路幸也的寫法：把家人、鄰居和大家放進畫面裡，寫出身邊人的溫暖。',
+        closers: {
+          nature: ['這條街的風景一直都是這樣，大家看著它，心裡也覺得安心。', '每個經過的人都會抬頭看一眼，好像大家心裡都有同一份喜歡。'],
+          food: ['大家圍在一起吃，說說笑笑，有人還搶著多夾一塊。', '這個味道，是我們這個家、這條街一直都有的味道。'],
+          people: ['他就是這樣的人，總是不多說，卻一直在身邊幫忙。', '有他在，大家就覺得什麼事都可以慢慢解決。'],
+          emotion: ['這份心情我沒有說，但我想，身邊的人大概都看得出來。', '大家都笑了，連平常不太笑的人也笑了，氣氛一下子變得很暖。'],
+          action: ['旁邊的人一邊看，一邊替我加油，這樣的熱鬧我很喜歡。', '事情做完了，大家互相說一句「辛苦了」，就是最好的收場。'],
+          general: ['這樣平常的一天，有家人、有鄰居，我覺得這就是最好的日子。', '我想，只要身邊有大家在，再普通的事也會變得有點特別。']
+        }
+      }
+    ];
+
+    function detectBeautyFeature(sentence) {
+      if (/吃|喝|香|甜|酸|辣|麵|飯|餅|冰|果|菜|湯|蛋|餐|點心/.test(sentence)) return 'food';
+      if (/爸|媽|哥|姊|弟|妹|公|嬤|婆|奶|老師|同學|朋友|家人|鄰居|叔|阿姨|他|她/.test(sentence)) return 'people';
+      if (/開心|高興|快樂|難過|生氣|緊張|害怕|喜歡|愛|希望|感動|心情|傷心|驕傲/.test(sentence)) return 'emotion';
+      if (/風|雨|太陽|雲|天空|花|樹|草|葉|海|山|光|星|月|涼|暖|霧|河|田/.test(sentence)) return 'nature';
+      if (/跑|跳|走|玩|笑|唱|畫|看|聽|學|寫|騎|打|做|練習/.test(sentence)) return 'action';
+      return 'general';
+    }
+
     function generateBeautySentence(rawSentence, variantSeed = 0) {
-      const sentence = (rawSentence || '').trim().replace(/[。！？!?；;]+$/g, '');
-      if (!sentence) {
-        return {
-          ...DEFAULT_BEAUTY_CARD,
-          upgraded: rotateVariant(DEFAULT_BEAUTY_CARD.upgraded, variantSeed, [
-            DEFAULT_BEAUTY_CARD.upgraded,
-            '暖風像一隻溫柔的手，輕輕拍著樹葉的肩膀，沙沙聲彷彿是大自然送給我們的悄悄話，讓我嘴角忍不住上揚。',
-            '一陣清涼的風吹來，樹葉沙沙作響，像在為快樂的午後打拍子，我的心情也跟著輕飄飄地飛了起來。'
-          ])
-        };
-      }
+      const raw = (rawSentence || '').trim();
+      const sentence = (raw || DEFAULT_BEAUTY_SENTENCE).replace(/[。！？!?；;]+$/g, '');
+      const endMark = raw ? (raw.match(/[。！？!?]$/)?.[0] || '。') : '。';
 
-      // 依句子內容特徵挑選最適合的優美改寫策略，並支援切換不同修辭變體
-      const hasWeatherOrNature = /風|雨|太陽|雲|天|花|樹|草|葉|海|山|光|亮|涼|暖|熱|冷/.test(sentence);
-      const hasFood = /吃|喝|香|甜|酸|辣|麵|飯|餅|冰|果|菜|湯|蛋/.test(sentence);
-      const hasEmotion = /開心|高興|快樂|難過|生氣|緊張|害怕|喜歡|愛|想|希望|感動/.test(sentence);
-      const hasAction = /跑|跳|走|玩|笑|唱|畫|看|聽|學|寫|騎|打/.test(sentence);
+      const seed = Math.abs(variantSeed);
+      const style = BEAUTY_STYLES[seed % BEAUTY_STYLES.length];
+      const feature = detectBeautyFeature(sentence);
+      const pool = style.closers[feature] || style.closers.general;
+      const closer = pool[Math.floor(seed / BEAUTY_STYLES.length) % pool.length];
 
-      const candidates = [];
-
-      if (hasWeatherOrNature) {
-        candidates.push({
-          technique: '擬人＋視覺描寫',
-          upgraded: `${sentence}，彷彿大自然正悄悄換上新衣裳，每一處風景都閃爍著迷人的光彩。`,
-          explanation: `保留你原本的句子「${sentence}」，再加上「大自然換上新衣裳」的擬人手法，讓景物更有生命力。`
-        });
-        candidates.push({
-          technique: '譬喻（比喻）修辭',
-          upgraded: `${sentence}，那畫面就像一幅色彩柔和的水彩畫，讓人忍不住停下腳步多看一眼。`,
-          explanation: `用「像一幅水彩畫」作比喻，把原本的句子變成更有畫面感的描寫。`
-        });
-      }
-
-      if (hasFood) {
-        candidates.push({
-          technique: '味覺與嗅覺延伸',
-          upgraded: `${sentence}，濃濃的香氣在空氣中輕輕散開，每一口都像藏著讓人微笑的小驚喜。`,
-          explanation: `在原句的基礎上補上「香氣散開」與「微笑的小驚喜」，讓讀者彷彿也能聞到、嘗到那份美味。`
-        });
-      }
-
-      if (hasEmotion) {
-        candidates.push({
-          technique: '心情轉化譬喻',
-          upgraded: `${sentence}，心裡就像灑滿了溫暖的陽光，連周圍的空氣都變得輕快起來。`,
-          explanation: `把抽象的心情比喻成「灑滿陽光的感覺」，讓情感描寫更具體動人。`
-        });
-      }
-
-      if (hasAction) {
-        candidates.push({
-          technique: '動態與氛圍描寫',
-          upgraded: `${sentence}，動作裡帶著滿滿的活力與專注，周圍的空氣似乎也跟著热闹了起來。`,
-          explanation: `透過補充「活力與專注」和周圍氣氛，讓原本的動作句子更有節奏感。`
-        });
-      }
-
-      // 通用優美升級句（確保任何句子都能得到自然、符合小學生程度的優美改寫）
-      candidates.push({
-        technique: '譬喻＋細節刻畫',
-        upgraded: `${sentence}，那一刻就像一顆發亮的小星星，悄悄留在了我最珍惜的記憶裡。`,
-        explanation: `把這個瞬間比喻成「發亮的小星星」，讓原本平實的句子多了一份溫暖與詩意。`
-      });
-
-      candidates.push({
-        technique: '五感延伸描寫',
-        upgraded: `在輕柔的時光裡，${sentence}，眼前的景物與耳邊的聲響交織成一段難忘的旋律。`,
-        explanation: `在句首加上時間與氛圍鋪陳，並用「難忘的旋律」收尾，讀起來更有韻味。`
-      });
-
-      const chosen = candidates[Math.abs(variantSeed) % candidates.length];
       return {
-        original: sentence + (rawSentence.trim().match(/[。！？!?]$/)?.[0] || '。'),
-        upgraded: chosen.upgraded,
-        technique: chosen.technique,
-        explanation: chosen.explanation
+        original: sentence + endMark,
+        upgraded: `${sentence}${endMark}${closer}`,
+        technique: style.technique,
+        explanation: `${style.explanation}（這是模仿文風的練習句，不是書中原文。）`
       };
     }
 
@@ -1009,8 +1011,10 @@
   "typos": [{"wrong":"錯字","right":"正字","reason":"原因","context":"前後文"}],
   "vocabIssues": [{"word":"詞彙","count":2,"suggestions":["替代詞1","替代詞2"],"tip":"說明"}],
   "logicIssues": [{"title":"問題標題","detail":"說明","sample":"片段"}],
-  "beautyCard": {"original":"原句","upgraded":"更優美的句子","technique":"修辭技巧","explanation":"小解析"}
-}`;
+  "beautyCard": {"original":"原句","upgraded":"仿作家文風改寫的句子","technique":"○○○風・寫法重點","explanation":"小解析"}
+}
+
+beautyCard 的寫法規定：從學生短文中挑一句，保留原句意思，改寫成國小中年級看得懂的句子。不要用華麗、艱深的成語或詞藻，句子要短、安靜、貼近生活。請模仿下列其中一位作家的文風（挑最適合的一位）：青山美智子（溫暖療癒，結尾有「原來……」式的小發現）、梨木香步（安靜細膩的觀察，寫出被忽略的小細節）、小川糸（好好感受當下，帶著珍惜與感謝）、小路幸也（街坊與家人的人情味，寫「大家」的溫暖）。technique 欄位請寫成「○○○風・寫法重點」，explanation 請用一兩句小學生看得懂的話說明，並註明這是模仿文風的練習，不是書中原文。`;
 
       const res = await fetch(endpoint, {
         method: 'POST',
